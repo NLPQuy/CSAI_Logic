@@ -86,13 +86,24 @@ class AStarSATSolver:
         
         Returns: True if fully valid solution, False otherwise
         """
-        # Convert assignment to model (literal list)
-        model = [var if assignment[var] else -var for var in assignment]
+        # Check if assignment is complete
+        if len(assignment) != self.num_vars:
+            return False
+        
+        # Convert assignment to model (literal list) - include ALL variables
+        model = []
+        for var in range(1, self.num_vars + 1):
+            if var in assignment:
+                model.append(var if assignment[var] else -var)
+            else:
+                # Variable not assigned - should not happen if complete
+                return False
         
         # Decode to bridges
         bridges = cnf_gen.decode_solution(model)
         
         # Use SimpleCNFGenerator's verify_solution
+        # This checks: degrees, no crossing, and connectivity
         return cnf_gen.verify_solution(bridges)
     
     def _evaluate_clause(self, clause, assignment):
@@ -274,12 +285,12 @@ class AStarSATSolver:
             if self._is_satisfied(assignment):
                 # VERIFICATION: Double-check solution (CNF + all constraints)
                 if not self._verify_solution(assignment):
-                    print("⚠️  WARNING: Solution verification FAILED! Continuing search...")
+                    print("Solution verification FAILED! Continuing search...")
                     continue
                 
                 # Complete verification with connectivity check
                 if self.cnf_gen and not self._verify_complete_solution(assignment, self.cnf_gen):
-                    print("⚠️  WARNING: Complete verification FAILED (connectivity/constraints)! Continuing search...")
+                    print("Complete verification FAILED (connectivity/constraints)! Continuing search...")
                     continue
                 
                 time_taken = time.time() - start_time

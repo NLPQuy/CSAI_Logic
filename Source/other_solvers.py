@@ -33,8 +33,8 @@ class BruteForceSolver:
         
         # Warn about search space size
         if self.num_vars > 25:
-            print(f"  ⚠️  [Brute Force] {self.num_vars} variables → 2^{self.num_vars} = {2**self.num_vars:,} possible assignments!")
-            print(f"  ⚠️  This will likely TIMEOUT. Consider using Backtracking or PySAT instead.")
+            print(f"  WARNING: [Brute Force] {self.num_vars} variables -> 2^{self.num_vars} = {2**self.num_vars:,} possible assignments!")
+            print(f"  WARNING: This will likely TIMEOUT. Consider using Backtracking or PySAT instead.")
     
     def _satisfies_clause(self, clause, assignment):
         """Check if an assignment satisfies a clause"""
@@ -75,7 +75,7 @@ class BruteForceSolver:
             iterations += 1
             
             if iterations > max_iterations:
-                print(f"  [Brute Force] ❌ TIMEOUT after {iterations:,} iterations (need {total_possible:,})")
+                print(f"  [Brute Force] TIMEOUT after {iterations:,} iterations (need {total_possible:,})")
                 break
             
             # Create assignment dict: var_id -> bool
@@ -91,7 +91,7 @@ class BruteForceSolver:
                 
                 # VERIFICATION: Check if solution is valid
                 if not self._verify_solution(bridges):
-                    print("⚠️  WARNING: Brute force found SAT model but solution verification FAILED!")
+                    print("WARNING: Brute force found SAT model but solution verification FAILED!")
                     continue
                 
                 time_taken = time.time() - start_time
@@ -250,7 +250,7 @@ class BacktrackingSolver:
             
             # VERIFICATION: Check if solution is valid
             if not self._verify_solution(bridges):
-                print("⚠️  WARNING: Backtracking found SAT model but solution verification FAILED!")
+                print("WARNING: Backtracking found SAT model but solution verification FAILED!")
                 return False, {}, time_taken, self.iterations
             
             return True, bridges, time_taken, self.iterations

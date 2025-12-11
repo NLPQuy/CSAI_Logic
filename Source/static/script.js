@@ -1,7 +1,6 @@
 // DOM Elements
 const gridInput = document.getElementById('gridInput');
 const exampleSelect = document.getElementById('exampleSelect');
-const loadExampleBtn = document.getElementById('loadExampleBtn');
 const solveBtn = document.getElementById('solveBtn');
 const compareBtn = document.getElementById('compareBtn');
 const batchBtn = document.getElementById('batchBtn');
@@ -27,7 +26,7 @@ let isCurrentlySolving = false;  // Track if solving in progress
 let allExamples = {};  // Store all examples organized by size
 
 // Event Listeners
-loadExampleBtn.addEventListener('click', loadSelectedExample);
+exampleSelect.addEventListener('change', loadSelectedExample);
 solveBtn.addEventListener('click', solvePuzzle);
 compareBtn.addEventListener('click', compareAlgorithms);
 batchBtn.addEventListener('click', showBatchTestDialog);
@@ -229,11 +228,16 @@ async function solvePuzzle() {
 
     console.log('Showing loading indicator...');
     loading.style.display = 'block';
-    result.innerHTML = '';
     comparisonSection.style.display = 'none';
     performanceSection.style.display = 'none';  // Hide old performance chart
     canvasContainer.style.display = 'none';  // Hide old canvas
     batchSection.style.display = 'none';  // Hide batch results
+
+    // Clear result div completely
+    result.innerHTML = '';
+
+    // Show encoding steps animation FIRST, then start solving
+    await showEncodingSteps(algorithm);
 
     try {
         const response = await fetch('/api/solve', {
@@ -277,6 +281,7 @@ async function solvePuzzle() {
     } catch (error) {
         loading.style.display = 'none';
         isCurrentlySolving = false;
+        
         showError('Failed to solve puzzle: ' + error.message);
         performanceSection.style.display = 'none';
         canvasContainer.style.display = 'none';
@@ -761,6 +766,59 @@ function displayBatchResults(results, algorithm) {
     `;
     
     batchResult.innerHTML = html;
+}
+
+// Show encoding steps animation
+async function showEncodingSteps(algorithm) {
+    try {
+        const response = await fetch(`/api/get_encoding_steps/${algorithm}`);
+        const steps = await response.json();
+        
+        if (!steps || steps.length === 0) return;
+        
+        // Create encoding steps in separate container (not in result)
+        const container = document.getElementById('encodingStepsContainer');
+        const stepsContainer = document.createElement('div');
+        stepsContainer.id = 'encodingSteps';
+        stepsContainer.className = 'encoding-steps';
+        stepsContainer.innerHTML = '<h3><i class="fas fa-cogs"></i> Encoding Steps</h3>';
+        container.innerHTML = ''; // Clear old steps
+        container.appendChild(stepsContainer);
+        
+        // Show each step with delay
+        for (let i = 0; i < steps.length; i++) {
+            await new Promise(resolve => setTimeout(resolve, 800)); // Delay between steps
+            
+            const stepDiv = document.createElement('div');
+            stepDiv.className = 'encoding-step';
+            stepDiv.innerHTML = `
+                <div class="step-number">
+                    <i class="fas fa-check-circle"></i> Step ${steps[i].step}
+                </div>
+                <div class="step-content">
+                    <div class="step-name">${steps[i].name}</div>
+                    <div class="step-desc">${steps[i].desc}</div>
+                </div>
+            `;
+            
+            // Add animation
+            stepDiv.style.opacity = '0';
+            stepDiv.style.transform = 'translateX(-20px)';
+            stepsContainer.appendChild(stepDiv);
+            
+            // Trigger animation
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    stepDiv.style.transition = 'all 0.3s ease';
+                    stepDiv.style.opacity = '1';
+                    stepDiv.style.transform = 'translateX(0)';
+                });
+            });
+        }
+        
+    } catch (error) {
+        console.error('Failed to load encoding steps:', error);
+    }
 }
 
 // Initialize

@@ -250,3 +250,40 @@ class SimpleCNFGenerator:
             # else: count = 0, don't add to dict
         
         return bridges
+    
+    def verify_solution(self, bridges: Dict[Tuple[int,int,int,int], int]) -> bool:
+        """
+        Verify that solution is valid
+        
+        Args:
+            bridges: Dictionary {(r1,c1,r2,c2): count}
+        
+        Returns:
+            True if valid, False otherwise
+        """
+        # Check 1: Island degrees
+        for r, c, degree in self.grid.islands:
+            total = 0
+            for (r1, c1, r2, c2), count in bridges.items():
+                if (r1, c1) == (r, c) or (r2, c2) == (r, c):
+                    total += count
+            
+            if total != degree:
+                return False
+        
+        # Check 2: No crossing
+        bridge_list = list(bridges.keys())
+        for i in range(len(bridge_list)):
+            for j in range(i + 1, len(bridge_list)):
+                r1, c1, r2, c2 = bridge_list[i]
+                r3, c3, r4, c4 = bridge_list[j]
+                if self.grid.bridges_cross(r1, c1, r2, c2, r3, c3, r4, c4):
+                    return False
+        
+        # Check 3: Connectivity
+        island_coords = [(r, c) for r, c, _ in self.grid.islands]
+        from grid_utils import is_connected
+        if not is_connected(island_coords, bridges):
+            return False
+        
+        return True

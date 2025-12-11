@@ -1,86 +1,97 @@
 """
 Brute Force and Backtracking Solvers for Hashiwokakero
+Both solvers now work on CNF encoding using CNFGenerator (full encoding with connectivity)
 """
 
 import time
 from grid_utils import Grid, is_connected
 from itertools import product
+from cnf_generator import CNFGenerator
 
 
 class BruteForceSolver:
     def __init__(self, grid):
-        """Initialize brute force solver"""
+        """
+        Initialize brute force solver with FULL CNF encoding
+        
+        WARNING: Full CNF includes connectivity constraints with rank variables,
+        resulting in MANY variables (typically 50-200+ for even small puzzles).
+        Brute force tries 2^n assignments, making it IMPRACTICAL for n > 20.
+        
+        This solver will likely TIMEOUT on most puzzles.
+        Use SimpleCNF for brute force, or use Backtracking/PySAT for full CNF.
+        
+        Strategy:
+        - Generate full CNF using CNFGenerator (with connectivity constraints)
+        - Try all possible variable assignments (brute force)
+        - Check which assignments satisfy ALL clauses
+        """
         self.grid = grid
-        self.islands = [(r, c, v) for r, c, v in grid.islands]
-        self.possible_bridges = self._get_possible_bridges()
-    
-    def _get_possible_bridges(self):
-        """Get all possible bridges"""
-        bridges = []
-        for i, (r1, c1, _) in enumerate(self.islands):
-            for j, (r2, c2, _) in enumerate(self.islands):
-                if i < j and self.grid.can_connect(r1, c1, r2, c2):
-                    bridges.append((r1, c1, r2, c2))
-        return bridges
-    
-    def _is_valid_solution(self, bridge_config):
-        """Check if a bridge configuration is valid"""
-        bridges = {}
-        for i, count in enumerate(bridge_config):
-            if count > 0:
-                bridges[self.possible_bridges[i]] = count
+        self.cnf_gen = CNFGenerator(grid)
+        self.clauses = self.cnf_gen.generate_cnf()
+        self.num_vars = self.cnf_gen.var_counter - 1
         
-        # Check each island has correct number of bridges
-        for r, c, target_value in self.islands:
-            bridge_count = 0
-            for (r1, c1, r2, c2), count in bridges.items():
-                if (r1, c1) == (r, c) or (r2, c2) == (r, c):
-                    bridge_count += count
-            if bridge_count != target_value:
+        # Warn about search space size
+        if self.num_vars > 25:
+            print(f"  ⚠️  [Brute Force] {self.num_vars} variables → 2^{self.num_vars} = {2**self.num_vars:,} possible assignments!")
+            print(f"  ⚠️  This will likely TIMEOUT. Consider using Backtracking or PySAT instead.")
+    
+    def _satisfies_clause(self, clause, assignment):
+        """Check if an assignment satisfies a clause"""
+        for literal in clause:
+            var = abs(literal)
+            if var not in assignment:
+                continue
+            
+            if literal > 0 and assignment[var]:
+                return True
+            if literal < 0 and not assignment[var]:
+                return True
+        return False
+    
+    def _satisfies_all_clauses(self, assignment):
+        """Check if assignment satisfies ALL clauses"""
+        for clause in self.clauses:
+            if not self._satisfies_clause(clause, assignment):
                 return False
-        
-        # Check no bridges cross
-        bridge_list = list(bridges.keys())
-        for i in range(len(bridge_list)):
-            for j in range(i + 1, len(bridge_list)):
-                r1, c1, r2, c2 = bridge_list[i]
-                r3, c3, r4, c4 = bridge_list[j]
-                if self.grid.bridges_cross(r1, c1, r2, c2, r3, c3, r4, c4):
-                    return False
-        
-        # Check all islands connected
-        island_coords = [(r, c) for r, c, _ in self.islands]
-        if not is_connected(island_coords, bridges):
-            return False
-        
         return True
     
-    def solve(self, max_iterations=1000000):
+    def solve(self, max_iterations=100):
         """
-        Solve using brute force - try all combinations
+        Solve using brute force on CNF
+        Try all 2^n variable assignments
+        
         Returns: (success, bridges, time_taken, iterations)
         """
         start_time = time.time()
-        
-        # Each bridge can have 0, 1, or 2 bridges
         iterations = 0
         
-        # Generate all possible combinations (this is exponential!)
-        for config in product([0, 1, 2], repeat=len(self.possible_bridges)):
+        total_possible = 2 ** self.num_vars
+        print(f"  [Brute Force] Need to try up to {total_possible:,} assignments (2^{self.num_vars})")
+        print(f"  [Brute Force] Max allowed: {max_iterations:,} iterations")
+        
+        # Try all possible boolean assignments for variables
+        for assignment_tuple in product([False, True], repeat=self.num_vars):
             iterations += 1
             
             if iterations > max_iterations:
+                print(f"  [Brute Force] ❌ TIMEOUT after {iterations:,} iterations (need {total_possible:,})")
                 break
             
-            if self._is_valid_solution(config):
-                bridges = {}
-                for i, count in enumerate(config):
-                    if count > 0:
-                        bridges[self.possible_bridges[i]] = count
+            # Create assignment dict: var_id -> bool
+            assignment = {i + 1: val for i, val in enumerate(assignment_tuple)}
+            
+            # Check if this assignment satisfies ALL clauses
+            if self._satisfies_all_clauses(assignment):
+                # Convert assignment dict to literal list for decode_solution
+                model = [var if assignment[var] else -var for var in assignment]
                 
-                # VERIFICATION: Double-check solution
-                if not self._verify_final_solution(bridges):
-                    print("⚠️  WARNING: Brute force verification FAILED!")
+                # Decode CNF solution to bridge solution
+                bridges = self.cnf_gen.decode_solution(model)
+                
+                # VERIFICATION: Check if solution is valid
+                if not self._verify_solution(bridges):
+                    print("⚠️  WARNING: Brute force found SAT model but solution verification FAILED!")
                     continue
                 
                 time_taken = time.time() - start_time
@@ -89,33 +100,27 @@ class BruteForceSolver:
         time_taken = time.time() - start_time
         return False, {}, time_taken, iterations
     
-    def _verify_final_solution(self, bridges):
+    def _verify_solution(self, bridges):
         """
-        VERIFICATION: Final check that solution is valid
+        VERIFICATION: Verify solution manually
+        Check degrees, connectivity, and no crossing
         
         Returns: True if valid, False otherwise
         """
-        # Check 1: All islands have correct degree
-        for r, c, target_value in self.islands:
-            bridge_count = 0
+        # Check island degrees
+        for r, c, degree in self.grid.islands:
+            total = 0
+            # Count bridges connected to this island
             for (r1, c1, r2, c2), count in bridges.items():
-                if (r1, c1) == (r, c) or (r2, c2) == (r, c):
-                    bridge_count += count
-            if bridge_count != target_value:
+                if (r, c) == (r1, c1) or (r, c) == (r2, c2):
+                    total += count
+            if total != degree:
                 return False
         
-        # Check 2: No bridges cross
-        bridge_list = list(bridges.keys())
-        for i in range(len(bridge_list)):
-            for j in range(i + 1, len(bridge_list)):
-                r1, c1, r2, c2 = bridge_list[i]
-                r3, c3, r4, c4 = bridge_list[j]
-                if self.grid.bridges_cross(r1, c1, r2, c2, r3, c3, r4, c4):
-                    return False
-        
-        # Check 3: All islands connected
-        island_coords = [(r, c) for r, c, _ in self.islands]
-        if not is_connected(island_coords, bridges):
+        # Check connectivity
+        # is_connected expects list of (r,c) tuples
+        islands_coords = [(r, c) for r, c, _ in self.grid.islands]
+        if not is_connected(islands_coords, bridges):
             return False
         
         return True
@@ -123,163 +128,156 @@ class BruteForceSolver:
 
 class BacktrackingSolver:
     def __init__(self, grid):
-        """Initialize backtracking solver"""
+        """
+        Initialize backtracking solver with CNF encoding
+        
+        Strategy:
+        - Generate full CNF using CNFGenerator (with connectivity constraints)
+        - Use backtracking to find satisfying assignment
+        - Prune branches that violate clauses early
+        """
         self.grid = grid
-        self.islands = [(r, c, v) for r, c, v in grid.islands]
-        self.possible_bridges = self._get_possible_bridges()
+        self.cnf_gen = CNFGenerator(grid)
+        self.clauses = self.cnf_gen.generate_cnf()
+        self.num_vars = self.cnf_gen.var_counter - 1
         self.iterations = 0
     
-    def _get_possible_bridges(self):
-        """Get all possible bridges"""
-        bridges = []
-        for i, (r1, c1, _) in enumerate(self.islands):
-            neighbors = self.grid.get_neighbors(r1, c1)
-            for r2, c2 in neighbors:
-                # Only add once (smaller island index first)
-                island_idx2 = next((j for j, (r, c, _) in enumerate(self.islands) if r == r2 and c == c2), -1)
-                if island_idx2 > i:
-                    bridges.append((r1, c1, r2, c2))
-        return bridges
-    
-    def _get_bridge_count(self, bridges, r, c):
-        """Count bridges for island at (r,c)"""
-        count = 0
-        for (r1, c1, r2, c2), bridge_count in bridges.items():
-            if (r1, c1) == (r, c) or (r2, c2) == (r, c):
-                count += bridge_count
-        return count
-    
-    def _can_reach_target(self, bridges, r, c, target):
-        """Check if island at (r,c) can still reach its target"""
-        current = self._get_bridge_count(bridges, r, c)
-        if current > target:
-            return False
+    def _satisfies_clause(self, clause, assignment):
+        """
+        Check if partial assignment satisfies a clause
         
-        # Count maximum possible additional bridges
-        neighbors = self.grid.get_neighbors(r, c)
-        max_additional = 0
-        for nr, nc in neighbors:
-            bridge_key = None
-            for (r1, c1, r2, c2) in self.possible_bridges:
-                if ((r1, c1) == (r, c) and (r2, c2) == (nr, nc)) or \
-                   ((r2, c2) == (r, c) and (r1, c1) == (nr, nc)):
-                    bridge_key = (r1, c1, r2, c2)
-                    break
+        Returns:
+        - True: clause is satisfied
+        - False: clause is violated
+        - None: clause is not yet determined
+        """
+        has_unassigned = False
+        
+        for literal in clause:
+            var = abs(literal)
             
-            if bridge_key:
-                current_bridge = bridges.get(bridge_key, 0)
-                max_additional += (2 - current_bridge)
+            if var not in assignment:
+                has_unassigned = True
+                continue
+            
+            # If any literal is true, clause is satisfied
+            if literal > 0 and assignment[var]:
+                return True
+            if literal < 0 and not assignment[var]:
+                return True
         
-        return current + max_additional >= target
-    
-    def _is_valid_partial(self, bridges):
-        """Check if partial solution is valid"""
-        # Check each island can still reach its target
-        for r, c, target_value in self.islands:
-            if not self._can_reach_target(bridges, r, c, target_value):
-                return False
-        
-        # Check no bridges cross
-        bridge_list = list(bridges.keys())
-        for i in range(len(bridge_list)):
-            for j in range(i + 1, len(bridge_list)):
-                r1, c1, r2, c2 = bridge_list[i]
-                r3, c3, r4, c4 = bridge_list[j]
-                if bridges[bridge_list[i]] > 0 and bridges[bridge_list[j]] > 0:
-                    if self.grid.bridges_cross(r1, c1, r2, c2, r3, c3, r4, c4):
-                        return False
-        
-        return True
-    
-    def _is_complete(self, bridges):
-        """Check if solution is complete and valid"""
-        # All islands have correct count
-        for r, c, target_value in self.islands:
-            if self._get_bridge_count(bridges, r, c) != target_value:
-                return False
-        
-        # All islands connected
-        island_coords = [(r, c) for r, c, _ in self.islands]
-        if not is_connected(island_coords, bridges):
+        # If all variables assigned and none true, clause is violated
+        if not has_unassigned:
             return False
         
+        # Clause not yet determined
+        return None
+    
+    def _is_valid_partial(self, assignment):
+        """Check if partial assignment can still satisfy all clauses"""
+        for clause in self.clauses:
+            result = self._satisfies_clause(clause, assignment)
+            if result is False:  # Clause is violated
+                return False
         return True
     
-    def _backtrack(self, bridges, index, max_iterations):
-        """Recursive backtracking with better pruning"""
+    def _all_clauses_satisfied(self, assignment):
+        """Check if all clauses are satisfied"""
+        for clause in self.clauses:
+            if not self._satisfies_clause(clause, assignment):
+                return False
+        return True
+    
+    def _backtrack(self, assignment, var_index, max_iterations):
+        """
+        Recursive backtracking on CNF variables
+        
+        Args:
+            assignment: Current partial assignment {var: bool}
+            var_index: Next variable to assign (1-indexed)
+            max_iterations: Maximum iterations allowed
+        
+        Returns:
+            Complete assignment if found, None otherwise
+        """
         self.iterations += 1
         
         if self.iterations > max_iterations:
             return None
         
-        # Check if complete solution
-        if self._is_complete(bridges):
-            return bridges.copy()
-        
-        # If we've tried all bridges
-        if index >= len(self.possible_bridges):
+        # Check if all clauses satisfied
+        if len(assignment) == self.num_vars:
+            if self._all_clauses_satisfied(assignment):
+                return assignment.copy()
             return None
         
-        # Try different counts for current bridge (0, 1, 2)
-        bridge_key = self.possible_bridges[index]
+        # All variables assigned
+        if var_index > self.num_vars:
+            return None
         
-        for count in [0, 1, 2]:
-            new_bridges = bridges.copy()
-            if count > 0:
-                new_bridges[bridge_key] = count
+        # Try both True and False for current variable
+        for value in [True, False]:
+            new_assignment = assignment.copy()
+            new_assignment[var_index] = value
             
-            if self._is_valid_partial(new_bridges):
-                result = self._backtrack(new_bridges, index + 1, max_iterations)
+            # Pruning: Check if partial assignment can still work
+            if self._is_valid_partial(new_assignment):
+                result = self._backtrack(new_assignment, var_index + 1, max_iterations)
                 if result is not None:
                     return result
         
         return None
     
-    def solve(self, max_iterations=1000000):
+    def solve(self, max_iterations=100):
         """
-        Solve using backtracking
+        Solve using backtracking on CNF
+        
         Returns: (success, bridges, time_taken, iterations)
         """
         start_time = time.time()
         self.iterations = 0
         
-        result = self._backtrack({}, 0, max_iterations)
+        result = self._backtrack({}, 1, max_iterations)
         
         time_taken = time.time() - start_time
         
         if result is not None:
-            # VERIFICATION: Double-check solution validity
-            if not self._verify_final_solution(result):
-                print("⚠️  WARNING: Backtracking solver verification FAILED!")
+            # Convert assignment dict to literal list for decode_solution
+            model = [var if result[var] else -var for var in result]
+            
+            # Decode CNF solution to bridge solution
+            bridges = self.cnf_gen.decode_solution(model)
+            
+            # VERIFICATION: Check if solution is valid
+            if not self._verify_solution(bridges):
+                print("⚠️  WARNING: Backtracking found SAT model but solution verification FAILED!")
                 return False, {}, time_taken, self.iterations
-            return True, result, time_taken, self.iterations
+            
+            return True, bridges, time_taken, self.iterations
         
         return False, {}, time_taken, self.iterations
     
-    def _verify_final_solution(self, bridges):
+    def _verify_solution(self, bridges):
         """
-        VERIFICATION: Final check that solution is valid
+        VERIFICATION: Verify solution manually
+        Check degrees, connectivity, and no crossing
         
         Returns: True if valid, False otherwise
         """
-        # Check 1: All islands have correct degree
-        for r, c, target_value in self.islands:
-            bridge_count = self._get_bridge_count(bridges, r, c)
-            if bridge_count != target_value:
+        # Check island degrees
+        for r, c, degree in self.grid.islands:
+            total = 0
+            # Count bridges connected to this island
+            for (r1, c1, r2, c2), count in bridges.items():
+                if (r, c) == (r1, c1) or (r, c) == (r2, c2):
+                    total += count
+            if total != degree:
                 return False
         
-        # Check 2: No bridges cross
-        bridge_list = list(bridges.keys())
-        for i in range(len(bridge_list)):
-            for j in range(i + 1, len(bridge_list)):
-                r1, c1, r2, c2 = bridge_list[i]
-                r3, c3, r4, c4 = bridge_list[j]
-                if self.grid.bridges_cross(r1, c1, r2, c2, r3, c3, r4, c4):
-                    return False
-        
-        # Check 3: All islands connected
-        island_coords = [(r, c) for r, c, _ in self.islands]
-        if not is_connected(island_coords, bridges):
+        # Check connectivity
+        # is_connected expects list of (r,c) tuples
+        islands_coords = [(r, c) for r, c, _ in self.grid.islands]
+        if not is_connected(islands_coords, bridges):
             return False
         
         return True

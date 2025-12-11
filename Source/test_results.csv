@@ -1,0 +1,33 @@
+algorithm,grid_size,total_tests,successful,failed,success_rate,avg_time,min_time,max_time,avg_memory_mb,time_complexity,failed_cases,error_summary
+PySAT CNF,11x11,6,5,1,83.33333333333334,0.6957423686981201,0.6109387874603271,0.9039006233215332,1.336739730834961,O(2^n) with optimizations,input-06.txt,NO_SOLUTION(1)
+A* SAT,11x11,6,3,3,50.0,7.552871068318685,2.8394978046417236,14.595379829406738,1.4715210596720378,"O(b^d) where b=branching, d=depth","input-03.txt, input-04.txt, input-06.txt","TIMEOUT (>20s)(1), NO_SOLUTION(2)"
+Backtracking,11x11,6,0,6,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt",TIMEOUT (>20s)(6)
+Brute Force,11x11,6,0,6,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt",TIMEOUT (>20s)(6)
+PySAT CNF,13x13,6,4,2,66.66666666666666,13.963914930820465,10.810793161392212,15.87358283996582,3.0336246490478516,O(2^n) with optimizations,"input-01.txt, input-06.txt","TIMEOUT (>20s)(1), NO_SOLUTION(1)"
+A* SAT,13x13,6,0,6,0.0,,,,,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt","TIMEOUT (>20s)(4), NO_SOLUTION(2)"
+Backtracking,13x13,6,0,6,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt",TIMEOUT (>20s)(6)
+Brute Force,13x13,6,0,6,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt",TIMEOUT (>20s)(6)
+PySAT CNF,17x17,7,1,6,14.285714285714285,7.7430713176727295,7.7430713176727295,7.7430713176727295,2.0368642807006836,O(2^n) with optimizations,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt",TIMEOUT (>20s)(6)
+A* SAT,17x17,7,0,7,0.0,,,,,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt",TIMEOUT (>20s)(7)
+Backtracking,17x17,7,0,7,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt",TIMEOUT (>20s)(7)
+Brute Force,17x17,7,0,7,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt",TIMEOUT (>20s)(7)
+PySAT CNF,20x20,8,0,8,0.0,,,,,O(2^n) with optimizations,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+A* SAT,20x20,8,0,8,0.0,,,,,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+Backtracking,20x20,8,0,8,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+Brute Force,20x20,8,0,8,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+PySAT CNF,3x3,3,3,0,100.0,3.9851863384246826,2.9633631706237793,5.038364887237549,8.269057591756185,O(2^n) with optimizations,None,None
+A* SAT,3x3,3,3,0,100.0,16.523310502370197,14.453465938568115,18.28005337715149,8.761301040649414,"O(b^d) where b=branching, d=depth",None,None
+Backtracking,3x3,3,1,2,33.33333333333333,3.012026786804199,3.012026786804199,3.012026786804199,8.153329849243164,O(2^n) with pruning,"input-02.txt, input-03.txt",TIMEOUT (>20s)(2)
+Brute Force,3x3,3,0,3,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt",TIMEOUT (>20s)(3)
+PySAT CNF,5x5,2,2,0,100.0,6.4807809591293335,6.389527082443237,6.57203483581543,8.169801712036133,O(2^n) with optimizations,None,None
+A* SAT,5x5,2,0,2,0.0,,,,,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt",TIMEOUT (>20s)(2)
+Backtracking,5x5,2,0,2,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt",TIMEOUT (>20s)(2)
+Brute Force,5x5,2,0,2,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt",TIMEOUT (>20s)(2)
+PySAT CNF,7x7,8,6,2,75.0,12.12487518787384,7.280720472335815,15.553647518157959,8.752272288004557,O(2^n) with optimizations,"input-07.txt, input-08.txt",NO_SOLUTION(2)
+A* SAT,7x7,8,1,7,12.5,11.418736934661865,11.418736934661865,11.418736934661865,8.618330955505371,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-07.txt, input-08.txt","TIMEOUT (>20s)(5), NO_SOLUTION(2)"
+Backtracking,7x7,8,0,8,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+Brute Force,7x7,8,0,8,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt, input-08.txt",TIMEOUT (>20s)(8)
+PySAT CNF,9x9,7,5,2,71.42857142857143,10.052200365066529,3.8720366954803467,16.251518726348877,6.692769622802734,O(2^n) with optimizations,"input-06.txt, input-07.txt",NO_SOLUTION(2)
+A* SAT,9x9,7,0,7,0.0,,,,,"O(b^d) where b=branching, d=depth","input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt","TIMEOUT (>20s)(6), NO_SOLUTION(1)"
+Backtracking,9x9,7,0,7,0.0,,,,,O(2^n) with pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt",TIMEOUT (>20s)(7)
+Brute Force,9x9,7,0,7,0.0,,,,,O(2^n) no pruning,"input-01.txt, input-02.txt, input-03.txt, input-04.txt, input-05.txt, input-06.txt, input-07.txt",TIMEOUT (>20s)(7)

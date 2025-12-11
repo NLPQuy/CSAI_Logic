@@ -171,7 +171,7 @@ class CNFGenerator:
                 if (r1, c1) == (r, c) or (r2, c2) == (r, c):
                     connected_bridges.append((var_1, var_2))
             
-            # If island requires bridges but has no connections, puzzle is unsatisfiable
+            # If island requires bridges but has no neighbor, puzzle is unsatisfiable
             if not connected_bridges:
                 if degree > 0:
                     # Add empty clause to make CNF unsatisfiable
@@ -495,12 +495,7 @@ class CNFGenerator:
         crossing_count = 0
         for h_row, h_col_start, h_col_end, h_var_1, h_var_2 in horizontal_bridges:
             for v_row_start, v_row_end, v_col, v_var_1, v_var_2 in vertical_bridges:
-                # Check if they intersect
                 if h_col_start < v_col < h_col_end and v_row_start < h_row < v_row_end:
-                    # They cross! Neither can have any bridges
-                    # Forbid horizontal bridge: NOT h_var_1
-                    # Forbid vertical bridge: NOT v_var_1
-                    # Combined: NOT h_var_1 OR NOT v_var_1
                     self.clauses.append([-h_var_1, -v_var_1])
                     crossing_count += 1
         

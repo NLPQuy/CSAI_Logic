@@ -13,7 +13,6 @@ import base64
 import threading
 import uuid
 from grid_utils import read_input, write_output, Grid
-from constraint_solver import solve_with_constraint
 from pysat_cnf_solver import solve_with_pysat_cnf
 from astar_solver import solve_with_astar
 from other_solvers import solve_with_backtracking, solve_with_bruteforce
@@ -55,6 +54,36 @@ def cancel_solve():
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/api/get_encoding_steps/<algorithm>')
+def get_encoding_steps(algorithm):
+    """Get encoding steps for visualization"""
+    steps = {
+        'pysat_cnf': [
+            {'step': 1, 'name': 'Bridge Validity', 'desc': 'var_2 → var_1 (if 2 bridges, must have ≥1)'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Sum of bridges = island degree (with auxiliary vars)'},
+            {'step': 3, 'name': 'Connectivity', 'desc': 'Spanning tree with rank ordering (prevents cycles)'},
+            {'step': 4, 'name': 'No Crossing', 'desc': 'Horizontal and vertical bridges cannot cross'}
+        ],
+        'astar': [
+            {'step': 1, 'name': 'Simplified CNF', 'desc': 'Bridge validity: var_2 → var_1'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Direct encoding without helper variables'},
+            {'step': 3, 'name': 'No Crossing', 'desc': 'Forbid crossing bridge pairs'},
+            {'step': 4, 'name': 'A* Search', 'desc': 'Find SAT model + verify connectivity'}
+        ],
+        'backtracking': [
+            {'step': 1, 'name': 'Simplified CNF', 'desc': 'Bridge validity encoding'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Exact-sum constraints'},
+            {'step': 3, 'name': 'Backtracking', 'desc': 'DFS with early pruning on CNF clauses'}
+        ],
+        'bruteforce': [
+            {'step': 1, 'name': 'Simplified CNF', 'desc': 'Bridge validity encoding'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Exact-sum constraints'},
+            {'step': 3, 'name': 'Brute Force', 'desc': 'Try all 2^n boolean assignments'}
+        ]
+    }
+    return jsonify(steps.get(algorithm, []))
+
+
 @app.route('/api/solve', methods=['POST'])
 def solve():
     """Solve puzzle endpoint with cancellation support"""
@@ -62,7 +91,7 @@ def solve():
     try:
         data = request.json
         grid_input = data.get('grid', '')
-        algorithm = data.get('algorithm', 'constraint')
+        algorithm = data.get('algorithm', 'pysat_cnf')
         session_id = data.get('session_id') or str(uuid.uuid4())
         
         # Register session
@@ -96,9 +125,7 @@ def solve():
         # Solve based on algorithm
         result = {}
         
-        if algorithm == 'constraint':
-            success, output_grid, time_taken, stats = solve_with_constraint(temp_input)
-        elif algorithm == 'pysat_cnf':
+        if algorithm == 'pysat_cnf':
             success, output_grid, time_taken, stats = solve_with_pysat_cnf(temp_input)
         elif algorithm == 'astar':
             success, output_grid, time_taken, stats = solve_with_astar(temp_input)
@@ -297,19 +324,6 @@ def compare_all():
         
         results = {}
         
-        # Constraint-based Backtracking
-        try:
-            success, output_grid, time_taken, stats = solve_with_constraint(temp_input)
-            results['constraint'] = {
-                'success': success,
-                'time': round(time_taken, 4),
-                'solution': output_grid if success else None,
-                'stats': stats if success else {},
-                'name': 'Constraint Propagation'
-            }
-        except Exception as e:
-            results['constraint'] = {'success': False, 'error': str(e), 'name': 'Constraint Propagation'}
-        
         # PySAT CNF (True SAT)
         try:
             success, output_grid, time_taken, stats = solve_with_pysat_cnf(temp_input)
@@ -378,7 +392,7 @@ def profile_solve():
     try:
         data = request.json
         grid_input = data.get('grid', '')
-        algorithm = data.get('algorithm', 'constraint')
+        algorithm = data.get('algorithm', 'pysat_cnf')
         
         # Parse grid
         lines = grid_input.strip().split('\n')
@@ -402,9 +416,7 @@ def profile_solve():
         start_time = time.perf_counter()
         
         # Solve
-        if algorithm == 'constraint':
-            success, output_grid, time_taken, stats = solve_with_constraint(temp_input)
-        elif algorithm == 'pysat_cnf':
+        if algorithm == 'pysat_cnf':
             success, output_grid, time_taken, stats = solve_with_pysat_cnf(temp_input)
         elif algorithm == 'astar':
             success, output_grid, time_taken, stats = solve_with_astar(temp_input)
@@ -444,7 +456,7 @@ def batch_test():
     try:
         data = request.json
         input_ids = data.get('input_ids', [])
-        algorithm = data.get('algorithm', 'constraint')
+        algorithm = data.get('algorithm', 'pysat_cnf')
         
         results = []
         
@@ -461,9 +473,7 @@ def batch_test():
             
             try:
                 # Solve
-                if algorithm == 'constraint':
-                    success, output_grid, time_taken, stats = solve_with_constraint(input_file)
-                elif algorithm == 'pysat_cnf':
+                if algorithm == 'pysat_cnf':
                     success, output_grid, time_taken, stats = solve_with_pysat_cnf(input_file)
                 elif algorithm == 'astar':
                     success, output_grid, time_taken, stats = solve_with_astar(input_file)

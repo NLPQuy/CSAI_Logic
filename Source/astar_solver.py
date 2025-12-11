@@ -23,17 +23,19 @@ import heapq
 
 
 class AStarSATSolver:
-    def __init__(self, cnf_clauses, num_vars, timeout=10):
+    def __init__(self, cnf_clauses, num_vars, cnf_gen=None, timeout=10):
         """
         Initialize A* SAT solver with optimizations
         
         Args:
             cnf_clauses: List of clauses (each clause is list of literals)
             num_vars: Total number of variables
+            cnf_gen: SimpleCNFGenerator instance for complete verification
             timeout: Max time in seconds (default 10s)
         """
         self.clauses = cnf_clauses
         self.num_vars = num_vars
+        self.cnf_gen = cnf_gen
         self.timeout = timeout
         
         # Pre-compute clause metadata for faster checking
@@ -51,11 +53,12 @@ class AStarSATSolver:
     
     def _verify_solution(self, assignment):
         """
-        VERIFICATION: Check that assignment satisfies ALL clauses
-        This is a double-check to ensure correctness
+        VERIFICATION: Check that assignment satisfies ALL clauses AND all constraints
+        Uses SimpleCNFGenerator.verify_solution for comprehensive checking
         
         Returns: True if valid solution, False otherwise
         """
+        # First check CNF clauses
         for clause in self.clauses:
             clause_satisfied = False
             for lit in clause:
@@ -72,6 +75,25 @@ class AStarSATSolver:
                 return False  # Found unsatisfied clause
         
         return True
+    
+    def _verify_complete_solution(self, assignment, cnf_gen):
+        """
+        COMPLETE VERIFICATION: Check CNF + decode + verify all constraints
+        Uses SimpleCNFGenerator.verify_solution to check:
+        - Island degrees
+        - No crossing
+        - Connectivity
+        
+        Returns: True if fully valid solution, False otherwise
+        """
+        # Convert assignment to model (literal list)
+        model = [var if assignment[var] else -var for var in assignment]
+        
+        # Decode to bridges
+        bridges = cnf_gen.decode_solution(model)
+        
+        # Use SimpleCNFGenerator's verify_solution
+        return cnf_gen.verify_solution(bridges)
     
     def _evaluate_clause(self, clause, assignment):
         """
@@ -250,9 +272,14 @@ class AStarSATSolver:
             
             # Check if solution found
             if self._is_satisfied(assignment):
-                # VERIFICATION: Double-check solution
+                # VERIFICATION: Double-check solution (CNF + all constraints)
                 if not self._verify_solution(assignment):
                     print("⚠️  WARNING: Solution verification FAILED! Continuing search...")
+                    continue
+                
+                # Complete verification with connectivity check
+                if self.cnf_gen and not self._verify_complete_solution(assignment, self.cnf_gen):
+                    print("⚠️  WARNING: Complete verification FAILED (connectivity/constraints)! Continuing search...")
                     continue
                 
                 time_taken = time.time() - start_time
@@ -339,7 +366,7 @@ def solve_with_astar(input_file):
         
         # Step 3: Solve SAT with A* (with retry for connectivity)
         max_attempts = 10
-        sat_solver = AStarSATSolver(cnf_clauses, num_vars)
+        sat_solver = AStarSATSolver(cnf_clauses, num_vars, cnf_gen=cnf_gen)
         
         for attempt in range(max_attempts):
             satisfiable, assignment, sat_time, sat_stats = sat_solver.solve()
@@ -397,7 +424,7 @@ def solve_with_astar(input_file):
                 
                 if blocking_clause:
                     cnf_clauses.append(blocking_clause)
-                    sat_solver = AStarSATSolver(cnf_clauses, num_vars)
+                    sat_solver = AStarSATSolver(cnf_clauses, num_vars, cnf_gen=cnf_gen)
                 else:
                     break
         

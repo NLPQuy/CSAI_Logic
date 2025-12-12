@@ -1,8 +1,3 @@
-"""
-Main entry point for Hashiwokakero Solver
-Runs all algorithms and compares performance
-"""
-
 import os
 import sys
 from pysat_cnf_solver import solve_with_pysat_cnf
@@ -13,16 +8,11 @@ import json
 
 
 def print_grid(grid_data):
-    """Print grid in readable format"""
     for row in grid_data:
         print('[' + ','.join([f'"{x}"' for x in row]) + ']')
 
 
 def solve_puzzle(input_file, algorithm='all'):
-    """
-    Solve puzzle using specified algorithm
-    algorithm: 'constraint', 'astar', 'backtracking', 'bruteforce', or 'all'
-    """
     print(f"\n{'='*60}")
     print(f"Solving: {os.path.basename(input_file)}")
     print(f"{'='*60}")
@@ -39,9 +29,7 @@ def solve_puzzle(input_file, algorithm='all'):
     
     results = {}
     
-    # Determine output directory based on input path structure
-    # Extract grid size from path (e.g., input/3x3/input-01.txt -> Outputs/3x3/)
-    # Normalize path to handle both forward and backward slashes
+    # Xác định thư mục output từ đường dẫn input
     normalized_path = input_file.replace('/', os.sep).replace('\\', os.sep)
     input_parts = normalized_path.split(os.sep)
     grid_size = None
@@ -58,7 +46,6 @@ def solve_puzzle(input_file, algorithm='all'):
     os.makedirs(output_dir, exist_ok=True)
     base_filename = os.path.basename(input_file).replace('.txt', '')
     
-    # PySAT CNF Solver
     if algorithm in ['pysat', 'all']:
         print(f"\n{'-'*60}")
         print("Algorithm: PySAT CNF Solver")
@@ -82,7 +69,6 @@ def solve_puzzle(input_file, algorithm='all'):
             print(f"Error: {str(e)}")
             results['pysat'] = {'success': False, 'error': str(e)}
     
-    # A* SAT Solver
     if algorithm in ['astar', 'all']:
         print(f"\n{'-'*60}")
         print("Algorithm: A* SAT Solver")
@@ -92,7 +78,6 @@ def solve_puzzle(input_file, algorithm='all'):
             success, output_grid, time_taken, stats = solve_with_astar(input_file)
             
             if success:
-                # Write output file
                 from grid_utils import write_output
                 write_output(output_file, output_grid)
                 
@@ -111,7 +96,6 @@ def solve_puzzle(input_file, algorithm='all'):
             print(f"Error: {str(e)}")
             results['astar'] = {'success': False, 'error': str(e)}
     
-    # Backtracking Solver
     if algorithm in ['backtracking', 'all']:
         print(f"\n{'-'*60}")
         print("Algorithm: Backtracking")
@@ -136,9 +120,8 @@ def solve_puzzle(input_file, algorithm='all'):
             print(f"Error: {str(e)}")
             results['backtracking'] = {'success': False, 'error': str(e)}
     
-    # Brute Force (only for very small grids - mostly for reference)
     if algorithm in ['bruteforce', 'all']:
-        # Skip brute force for grids larger than 3x3 or more than 4 islands
+        # Chỉ chạy cho lưới nhỏ (3x3 và <= 4 đảo)
         if grid.rows <= 3 and grid.cols <= 3 and len(grid.islands) <= 4:
             print(f"\n{'-'*60}")
             print("Algorithm: Brute Force")
@@ -167,7 +150,6 @@ def solve_puzzle(input_file, algorithm='all'):
             print("Algorithm: Brute Force - SKIPPED (grid too large, use PySAT or Backtracking)")
             print(f"{'-'*60}")
     
-    # Summary
     print(f"\n{'='*60}")
     print("SUMMARY")
     print(f"{'='*60}")
@@ -181,9 +163,7 @@ def solve_puzzle(input_file, algorithm='all'):
 
 
 def main():
-    """Main function"""
     if len(sys.argv) > 1:
-        # Solve specific file
         input_file = sys.argv[1]
         algorithm = sys.argv[2] if len(sys.argv) > 2 else 'all'
         
@@ -193,14 +173,12 @@ def main():
         
         solve_puzzle(input_file, algorithm)
     else:
-        # Solve all input files from all grid sizes
         base_input = os.path.join(os.path.dirname(__file__), 'input')
         
         if not os.path.exists(base_input):
             print(f"Error: Input directory not found at {base_input}")
             return
         
-        # Find all grid size directories
         grid_sizes = []
         for item in os.listdir(base_input):
             item_path = os.path.join(base_input, item)
@@ -237,13 +215,11 @@ def main():
                 all_results[f"{grid_size}/{input_file}"] = results
                 total_files += 1
         
-        # Overall summary
         print(f"\n\n{'='*60}")
         print("OVERALL SUMMARY")
         print(f"{'='*60}")
         print(f"\nTotal files tested: {total_files}")
         
-        # Calculate success rates per algorithm
         alg_stats = {}
         for filename, results in all_results.items():
             for alg, result in results.items():

@@ -1,8 +1,3 @@
-"""
-Comprehensive Testing Script for All Hashiwokakero Solvers
-Tests all 4 algorithms on all grid sizes and generates detailed comparison report
-"""
-
 import os
 import time
 import csv
@@ -34,12 +29,6 @@ class AlgorithmTester:
         }
     
     def test_single_file(self, input_file, algorithm_name, timeout=60):
-        """
-        Test a single algorithm on a single input file with timeout support
-        
-        Returns:
-            dict with results: success, time, memory, error_msg
-        """
         algorithm = self.algorithms[algorithm_name]
         
         # Start memory tracking
@@ -94,11 +83,10 @@ class AlgorithmTester:
         }
     
     def test_grid_size(self, grid_size):
-        """Test all algorithms on all files in a grid size folder"""
         input_dir = f'input/{grid_size}'
         
         if not os.path.exists(input_dir):
-            print(f"⚠️  Skipping {grid_size} - directory not found")
+            print(f"  Skipping {grid_size} - directory not found")
             return
         
         # Get all input files
@@ -109,7 +97,7 @@ class AlgorithmTester:
         ])
         
         if not input_files:
-            print(f"⚠️  No input files in {grid_size}")
+            print(f"  No input files in {grid_size}")
             return
         
         print(f"\n{'='*70}")
@@ -133,11 +121,11 @@ class AlgorithmTester:
                 result = self.test_single_file(input_file, algo_name)
                 
                 if result['success']:
-                    print(f"✅ {result['time']:.4f}s")
+                    print(f" {result['time']:.4f}s")
                     times.append(result['time'])
                     memories.append(result['memory_mb'])
                 else:
-                    print(f"❌ {result['error']}")
+                    print(f" {result['error']}")
                     failures.append(filename)
                     error_type = result['error'] or 'UNKNOWN'
                     errors[error_type] = errors.get(error_type, 0) + 1
@@ -171,7 +159,6 @@ class AlgorithmTester:
                 print(f"    Average memory: {avg_memory:.2f} MB")
     
     def run_all_tests(self):
-        """Run tests on all grid sizes"""
         print("="*70)
         print("COMPREHENSIVE HASHIWOKAKERO SOLVER COMPARISON")
         print("="*70)
@@ -196,7 +183,6 @@ class AlgorithmTester:
         self.export_to_csv()
     
     def print_summary_table(self):
-        """Print summary table to console"""
         print(f"\n\n{'='*70}")
         print("SUMMARY TABLE")
         print(f"{'='*70}\n")
@@ -266,9 +252,8 @@ class AlgorithmTester:
             print(f"{rank:<6} {algo_name:<20} {success_str:<15} {time_str:<12} {self.complexity[algo_name]}")
     
     def export_to_csv(self, filename='test_results_2.csv'):
-        """Export results to CSV file"""
         if not self.results:
-            print("\n⚠️  No results to export")
+            print("\n  No results to export")
             return
         
         csv_path = filename
@@ -283,7 +268,7 @@ class AlgorithmTester:
             writer.writeheader()
             writer.writerows(self.results)
         
-        print(f"\n✅ Results exported to: {csv_path}")
+        print(f"\n Results exported to: {csv_path}")
 
 
 def main():

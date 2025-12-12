@@ -1,21 +1,3 @@
-"""
-Simplified CNF Generator for A* SAT Solver - OPTIMIZED VERSION
-
-DESIGN PHILOSOPHY:
-- Use 2 variables per bridge (like full CNF): b_0, b_1
-  - b_0 = true means at least 1 bridge
-  - b_1 = true means 2 bridges
-  - count = 0: ¬b_0
-  - count = 1: b_0 ∧ ¬b_1
-  - count = 2: b_1
-  
-- No auxiliary variables for degree constraints - use direct clauses
-- Simple no-crossing encoding
-- No connectivity encoding (checked post-solve)
-
-Variables: num_bridges × 2 (typically 30 bridges → 60 vars)
-"""
-
 from typing import List, Tuple, Dict
 from grid_utils import Grid
 
@@ -37,7 +19,6 @@ class SimpleCNFGenerator:
         self._find_bridges()
     
     def _find_bridges(self):
-        """Find all valid bridge positions and create 2 variables per bridge"""
         islands = self.grid.islands
         
         for i in range(len(islands)):
@@ -65,12 +46,6 @@ class SimpleCNFGenerator:
                     self.clauses.append([-var_b1, var_b0])
     
     def _encode_island_degrees(self):
-        """
-        Each island must have exactly required degree
-        
-        DIRECT ENCODING without helper variables:
-        For each valid assignment, create a clause
-        """
         for r, c, target_degree in self.grid.islands:
             # Find all bridges connected to this island
             bridges_for_island = []
@@ -84,16 +59,6 @@ class SimpleCNFGenerator:
             self._encode_degree_direct(bridges_for_island, target_degree)
     
     def _encode_degree_direct(self, bridges, target):
-        """
-        Direct encoding: sum of bridge counts = target
-        
-        Each bridge contributes:
-        - 0 if ¬b_0
-        - 1 if b_0 ∧ ¬b_1
-        - 2 if b_1
-        
-        Method: For small n, enumerate valid assignments
-        """
         n = len(bridges)
         
         if n == 0:
@@ -101,7 +66,6 @@ class SimpleCNFGenerator:
                 self.clauses.append([])  # UNSAT
             return
         
-        # For large islands, use weighted sum approach (still no aux vars)
         if n > 6:
             # Skip for now - will rely on retry loop
             return
@@ -181,12 +145,6 @@ class SimpleCNFGenerator:
             self.clauses.append(aux_vars)
     
     def _encode_no_crossing(self):
-        """
-        No two bridges can cross
-        
-        If bridge A and B cross, then NOT (A has bridges AND B has bridges)
-        → ¬b_a0 ∨ ¬b_b0
-        """
         bridge_list = list(self.bridge_vars.keys())
         
         for i in range(len(bridge_list)):
@@ -203,12 +161,10 @@ class SimpleCNFGenerator:
                     self.clauses.append([-var_a0, -var_b0])
     
     def generate_cnf(self):
-        """Generate simplified CNF encoding"""
         print("\n" + "="*60)
         print("Generating OPTIMIZED Simplified CNF for A* SAT Solver")
         print("="*60)
         
-        # Constraint 1: Bridge validity (b_1 → b_0) - already encoded in _find_bridges
         
         # Constraint 2: Island degrees
         print("[1/2] Encoding island degrees...")
@@ -234,7 +190,6 @@ class SimpleCNFGenerator:
         return self.clauses
     
     def decode_solution(self, model: List[int]) -> Dict[Tuple[int,int,int,int], int]:
-        """Decode SAT model to bridge assignments"""
         true_vars = set()
         for lit in model:
             if lit > 0:
@@ -252,15 +207,6 @@ class SimpleCNFGenerator:
         return bridges
     
     def verify_solution(self, bridges: Dict[Tuple[int,int,int,int], int]) -> bool:
-        """
-        Verify that solution is valid
-        
-        Args:
-            bridges: Dictionary {(r1,c1,r2,c2): count}
-        
-        Returns:
-            True if valid, False otherwise
-        """
         # Check 1: Island degrees
         for r, c, degree in self.grid.islands:
             total = 0

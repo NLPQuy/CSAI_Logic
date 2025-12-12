@@ -1,8 +1,3 @@
-"""
-True PySAT CNF Solver for Hashiwokakero
-Uses proper CNF encoding and SAT solver
-"""
-
 from pysat.solvers import Glucose3
 from grid_utils import Grid, is_connected, read_input, write_output
 from cnf_generator import CNFGenerator
@@ -11,22 +6,12 @@ import time
 
 class PySATCNFSolver:
     def __init__(self, grid):
-        """Initialize CNF-based solver with grid"""
         self.grid = grid
         self.cnf_gen = CNFGenerator(grid, verbose=False)
     
     def solve(self, verbose: bool = False):
-        """
-        Solve the puzzle using PySAT with complete CNF encoding
-        
-        Args:
-            verbose: Print encoding details
-            
-        Returns: (success, bridges, time_taken, stats)
-        """
         start_time = time.time()
         
-        # Generate CNF with complete encoding
         self.cnf_gen.verbose = verbose
         clauses = self.cnf_gen.generate_cnf()
         num_vars = self.cnf_gen.get_num_variables()
@@ -37,13 +22,11 @@ class PySATCNFSolver:
         if verbose:
             print(f"\nSolving with Glucose3 SAT solver...")
         
-        # Try to solve with SAT, iterate until connected solution found
         solver = Glucose3()
         
         for clause in clauses:
             solver.add_clause(clause)
         
-        # Try multiple solutions until we find a connected one
         max_attempts = 100
         attempt = 0
         
@@ -52,7 +35,6 @@ class PySATCNFSolver:
             model = solver.get_model()
             bridges = self.cnf_gen.decode_solution(model)
             
-            # Verify solution (checks connectivity)
             if self.cnf_gen.verify_solution(bridges):
                 time_taken = time.time() - start_time
                 solver.delete()
@@ -70,28 +52,22 @@ class PySATCNFSolver:
                 
                 return True, bridges, time_taken, stats
             
-            # Solution not connected, add blocking clause to prevent this solution
-            # Block by forbidding this exact assignment of bridge variables
             blocking_clause = []
             for bridge_key, (var_1, var_2) in self.cnf_gen.bridge_vars.items():
                 (r1, c1), (r2, c2) = bridge_key
                 count = bridges.get((r1, c1, r2, c2), 0)
                 
                 if count == 0:
-                    # Was 0, require different (at least 1)
                     blocking_clause.append(var_1)
                 elif count == 1:
-                    # Was 1, require different (0 or 2)
                     blocking_clause.append(-var_1)
                     blocking_clause.append(var_2)
                 elif count == 2:
-                    # Was 2, require different (0 or 1)
                     blocking_clause.append(-var_2)
             
             if blocking_clause:
                 solver.add_clause(blocking_clause)
             else:
-                # No blocking clause possible, break
                 break
             
             if verbose and attempt % 10 == 0:
@@ -109,15 +85,9 @@ class PySATCNFSolver:
 
 
 def solve_with_pysat_cnf(input_file, output_file=None):
-    """
-    Solve puzzle using PySAT CNF solver
-    Returns: (success, output_grid, time_taken, stats)
-    """
-    # Read input
     matrix = read_input(input_file)
     grid = Grid(matrix)
     
-    # Solve
     solver = PySATCNFSolver(grid)
     success, bridges, time_taken, stats = solver.solve()
     

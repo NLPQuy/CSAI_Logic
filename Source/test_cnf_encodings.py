@@ -1,9 +1,3 @@
-"""
-Test and Compare CNF Encoding Methods
-Compare CNFGenerator (full) vs SimpleCNFGenerator (simplified)
-Test on all input files and export statistics to CSV
-"""
-
 import os
 import csv
 import time
@@ -13,12 +7,6 @@ from simple_cnf_generator import SimpleCNFGenerator
 
 
 def test_cnf_encoding(input_file, grid_size):
-    """
-    Test both CNF encodings on a single input file
-    
-    Returns:
-        dict with encoding statistics
-    """
     # Read input and create grid
     matrix = read_input(input_file)
     grid = Grid(matrix)
@@ -90,7 +78,6 @@ def test_cnf_encoding(input_file, grid_size):
 
 
 def test_all_encodings():
-    """Test both CNF encodings on all input files"""
     
     print("="*80)
     print("CNF ENCODING COMPARISON TEST")
@@ -137,11 +124,11 @@ def test_all_encodings():
             
             # Print summary
             if result.get('full_vars') != 'ERROR' and result.get('simple_vars') != 'ERROR':
-                print(f"✅ Full: {result['full_vars']} vars, {result['full_clauses']} clauses | " +
+                print(f" Full: {result['full_vars']} vars, {result['full_clauses']} clauses | " +
                       f"Simple: {result['simple_vars']} vars, {result['simple_clauses']} clauses | " +
                       f"Reduction: {result['var_reduction_pct']}% vars, {result['clause_reduction_pct']}% clauses")
             else:
-                print("❌ ERROR")
+                print(" ERROR")
         
         print()
         

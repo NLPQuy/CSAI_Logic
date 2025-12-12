@@ -1,36 +1,8 @@
-"""
-CNF Generator for Hashiwokakero puzzle
-Complete implementation based on hashiwokakero_cnf_generator.py
-Adapted to work with existing Grid class structure
-
-Encoding scheme:
-- Each potential bridge gets TWO variables:
-  * var_1: True if there is at least 1 bridge
-  * var_2: True if there are 2 bridges
-- Combinations:
-  * 0 bridges: NOT var_1 AND NOT var_2
-  * 1 bridge: var_1 AND NOT var_2
-  * 2 bridges: var_1 AND var_2
-
-Constraints:
-1. Bridge validity: var_2 -> var_1
-2. Island degrees: Exactly k bridges from each island (auxiliary variable approach)
-3. No crossing: Horizontal and vertical bridges cannot cross (both var_1 and var_2)
-4. Connectivity: All islands must form a single connected component (spanning tree approach)
-"""
-
 from typing import List, Tuple, Dict, Optional
 from collections import deque
 
 class CNFGenerator:
     def __init__(self, grid, verbose: bool = False):
-        """
-        Initialize CNF generator with grid
-        
-        Args:
-            grid: Grid object with islands and matrix
-            verbose: Print encoding progress
-        """
         self.grid = grid
         self.verbose = verbose
         self.clauses = []
@@ -63,14 +35,9 @@ class CNFGenerator:
             print(f"Variables: {self.var_counter - 1}")
     
     def _normalize_bridge(self, pos1: Tuple[int,int], pos2: Tuple[int,int]) -> Tuple[Tuple[int,int], Tuple[int,int]]:
-        """Normalize bridge key (smaller position first)"""
         return (pos1, pos2) if pos1 < pos2 else (pos2, pos1)
     
     def _validate_grid(self):
-        """
-        Validate grid before encoding
-        Raises ValueError if grid is invalid
-        """
         # Check if grid is empty
         if not self.grid.islands:
             raise ValueError("Grid has no islands")
@@ -95,7 +62,6 @@ class CNFGenerator:
                     f"up to {max_possible} bridges"
                 )
         
-        # Check if puzzle is theoretically solvable (total degree must be even)
         total_degree = sum(degree for _, _, degree in self.grid.islands)
         if total_degree % 2 != 0:
             islands_info = ', '.join([f"({r},{c})={d}" for r, c, d in self.grid.islands])
@@ -106,10 +72,6 @@ class CNFGenerator:
             )
     
     def _find_potential_bridges(self):
-        """
-        Find all valid bridge positions between adjacent islands
-        Bridges can only be horizontal or vertical, with no islands in between
-        """
         for i in range(len(self.grid.islands)):
             r1, c1, _ = self.grid.islands[i]
             
@@ -128,21 +90,11 @@ class CNFGenerator:
                     self.var_counter += 2
     
     def _get_bridge_vars(self, pos1: Tuple[int,int], pos2: Tuple[int,int]) -> Optional[Tuple[int,int]]:
-        """Get variable IDs for a bridge"""
         key = self._normalize_bridge(pos1, pos2)
         return self.bridge_vars.get(key)
     
-    # ==================== CONSTRAINT 1: Bridge Validity ====================
     
     def encode_bridge_validity(self):
-        """
-        Encode: If var_2 (2 bridges), then var_1 (at least 1) must be true
-        
-        Logic: var_2 -> var_1
-        CNF: NOT var_2 OR var_1
-        
-        This ensures we cannot have 2 bridges without having at least 1
-        """
         count = 0
         for (var_1, var_2) in self.bridge_vars.values():
             self.clauses.append([-var_2, var_1])
@@ -151,15 +103,8 @@ class CNFGenerator:
         if self.verbose:
             print(f"  Bridge validity: {count} clauses")
     
-    # ==================== CONSTRAINT 2: Island Degree ====================
     
     def encode_island_degrees(self):
-        """
-        Encode: Sum of bridges from each island must equal the island's number
-        
-        Uses complete forbidding approach - enumerate all 3^n assignments
-        and forbid those where sum != required degree
-        """
         total_clauses_before = len(self.clauses)
         
         for r, c, degree in self.grid.islands:
@@ -171,7 +116,6 @@ class CNFGenerator:
                 if (r1, c1) == (r, c) or (r2, c2) == (r, c):
                     connected_bridges.append((var_1, var_2))
             
-            # If island requires bridges but has no neighbor, puzzle is unsatisfiable
             if not connected_bridges:
                 if degree > 0:
                     # Add empty clause to make CNF unsatisfiable
@@ -189,19 +133,6 @@ class CNFGenerator:
             print(f"  Island degrees: {total_clauses_added} clauses")
     
     def _encode_exactly_k(self, bridge_vars: List[Tuple[int,int]], k: int):
-        """
-        Encode exactly-k constraint using valid assignment approach
-        
-        NEW STRATEGY: Instead of forbidding invalid, require at least one VALID
-        For n bridges and target k, generate all 3^n assignments where sum=k
-        Then create CNF that forces one of these valid assignments to be true
-        
-        This uses auxiliary variables but is more reliable than forbidding approach
-        
-        OPTIMIZATIONS:
-        - Early pruning: skip branches that cannot reach k
-        - Special cases for k=0, k=1, unique assignments
-        """
         n = len(bridge_vars)
         
         # Special case: k = 0 (no bridges)
@@ -285,12 +216,10 @@ class CNFGenerator:
         # At least one: OR of all aux vars
         self.clauses.append(aux_vars)
         
-        # At most one: pairwise constraints (NOT aux_i OR NOT aux_j) for i < j
         for i in range(len(aux_vars)):
             for j in range(i + 1, len(aux_vars)):
                 self.clauses.append([-aux_vars[i], -aux_vars[j]])
         
-        # For each valid assignment, if aux_i is TRUE, force bridge values
         for aux_var, assignment in zip(aux_vars, valid_assignments):
             for bridge_idx, num_bridges in enumerate(assignment):
                 var_1, var_2 = bridge_vars[bridge_idx]
@@ -314,26 +243,8 @@ class CNFGenerator:
                     self.clauses.append([-aux_var, var_1])
                     self.clauses.append([-aux_var, var_2])
     
-    # ==================== CONSTRAINT 3: Connectivity ====================
     
     def encode_connectivity(self):
-        """
-        Encode FULL connectivity constraint: all islands form single connected component
-        
-        Strategy: Parent-based spanning tree with RANK-BASED ORDERING
-        - Island 0 is the root (rank 0, no parent)
-        - Each island i > 0 chooses exactly one parent from neighbors
-        - parent[i][j] = TRUE iff island j is parent of island i
-        - CRITICAL: If j is parent of i, then rank[j] < rank[i]
-        
-        Rank ordering prevents ALL cycles:
-        - Direct 2-cycles: A->B, B->A impossible (rank[A]<rank[B] AND rank[B]<rank[A])
-        - Longer cycles: A->B->C->A impossible (ranks: rank[A]<rank[B]<rank[C]<rank[A])
-        - Ensures all paths lead back to root (rank decreases backward)
-        
-        Complexity: O(m + n*log(n)) variables where m=bridges, n=islands
-        Uses binary encoding for ranks (log(n) bits per island)
-        """
         n_islands = len(self.grid.islands)
         if n_islands <= 1:
             return
@@ -390,10 +301,7 @@ class CNFGenerator:
             if bridge_vars:
                 self.clauses.append([-parent_var, bridge_vars[0]])
         
-        # CONSTRAINT 3: Rank ordering - if j is parent of i, rank[j] < rank[i]
-        # Prevent ALL cycles by ensuring ranks strictly increase from root
         # 
-        # CRITICAL: Must encode LESS-THAN (<), not just NOT-EQUAL (!=)!
         # 
         # Lexicographic encoding for binary numbers:
         # rank[parent] < rank[child] iff:
@@ -402,9 +310,6 @@ class CNFGenerator:
         # 
         # Encoding strategy:
         # For each bit position i (MSB to LSB):
-        #   Create auxiliary: less_at[i] = TRUE iff parent < child decided at bit i
-        #   less_at[i] = (parent[i]=0 AND child[i]=1 AND all_higher_equal)
-        # Then: parent_var -> (less_at[0] OR less_at[1] OR ... OR less_at[rank_bits-1])
         
         for (child_id, neighbor_id), parent_var in parent_vars.items():
             # parent_var -> rank[neighbor] < rank[child]
@@ -430,29 +335,20 @@ class CNFGenerator:
                 self.clauses.append([-less_at_i, child_bit_i])
                 
                 # Condition 2: All higher bits equal
-                # For each bit_j > bit_i: less_at_i -> (neighbor[j] = child[j])
                 for bit_j in range(rank_bits - 1, bit_i, -1):
                     neighbor_bit_j = rank_vars[(neighbor_id, bit_j)]
                     child_bit_j = rank_vars[(child_id, bit_j)]
                     
                     # less_at_i -> (neighbor[j] = child[j])
-                    # Encoded as: less_at_i -> ((neighbor[j] AND child[j]) OR (NOT neighbor[j] AND NOT child[j]))
-                    # Which is: NOT less_at_i OR neighbor[j] OR NOT child[j] (if both true)
                     #           NOT less_at_i OR NOT neighbor[j] OR child[j] (if both false)
                     # Combined: equality means NOT XOR
                     # NOT less_at_i OR NOT (neighbor[j] XOR child[j])
                     
                     # Simpler: less_at_i -> (neighbor[j] <-> child[j])
-                    # If neighbor[j]=1, then child[j]=1: NOT less_at_i OR NOT neighbor[j] OR child[j]
                     self.clauses.append([-less_at_i, -neighbor_bit_j, child_bit_j])
-                    # If child[j]=1, then neighbor[j]=1: NOT less_at_i OR neighbor[j] OR NOT child[j]
                     self.clauses.append([-less_at_i, neighbor_bit_j, -child_bit_j])
                 
-                # Reverse implication: if conditions hold, less_at_i can be TRUE
-                # (NOT neighbor[bit_i] AND child[bit_i] AND all_higher_equal) -> less_at_i
-                # This is complex, but for soundness we only need the -> direction above
                 # For completeness, add:
-                # (NOT neighbor[bit_i] AND child[bit_i]) -> (less_at_i OR some_higher_differs)
                 # But this is optional for correctness
                 
                 less_than_clause.append(less_at_i)
@@ -463,19 +359,8 @@ class CNFGenerator:
         if self.verbose:
             print(f"  Rank ordering prevents all cycles and ensures root connectivity")
     
-    # ==================== CONSTRAINT 4: No Crossing ====================
     
     def encode_no_crossing(self):
-        """
-        Encode: No two bridges can cross each other
-        
-        A horizontal bridge at row h, columns [c1, c2] crosses a vertical bridge
-        at column v, rows [r1, r2] if and only if:
-        - c1 < v < c2 AND r1 < h < r2
-        
-        When they cross, neither can exist (must check both var_1 and var_2):
-        CNF: NOT h_var_1 OR NOT v_var_1 (forbid at least 1 bridge on both)
-        """
         # Categorize bridges by orientation
         horizontal_bridges = []  # (row, col_start, col_end, var_1, var_2)
         vertical_bridges = []    # (row_start, row_end, col, var_1, var_2)
@@ -502,18 +387,8 @@ class CNFGenerator:
         if self.verbose:
             print(f"  No crossing: {crossing_count} clauses")
     
-    # ==================== MAIN ENCODING FUNCTION ====================
     
     def generate_cnf(self, verbose: bool = None):
-        """
-        Encode all constraints into CNF
-        
-        Args:
-            verbose: Override instance verbose setting
-        
-        Returns:
-            List of CNF clauses
-        """
         if verbose is not None:
             self.verbose = verbose
             
@@ -534,7 +409,6 @@ class CNFGenerator:
             print("\n[2/4] Encoding island degrees...")
         self.encode_island_degrees()
         
-        # Constraint 3: Connectivity (spanning tree with rank ordering)
         if self.verbose:
             print("\n[3/4] Encoding connectivity constraint...")
         self.encode_connectivity()
@@ -556,15 +430,6 @@ class CNFGenerator:
     # ==================== SOLUTION DECODING ====================
     
     def decode_solution(self, model: List[int]) -> Dict[Tuple[int,int,int,int], int]:
-        """
-        Decode SAT solution into bridge assignments
-        
-        Args:
-            model: List of literals (positive = true, negative = false)
-        
-        Returns:
-            Dictionary: (r1,c1,r2,c2) -> number_of_bridges (0, 1, or 2)
-        """
         model_set = set(model)
         result = {}
         
@@ -590,12 +455,6 @@ class CNFGenerator:
         return result
     
     def verify_solution(self, solution: Dict[Tuple[int,int,int,int], int]) -> bool:
-        """
-        Verify that a solution satisfies all constraints
-        
-        Returns:
-            True if valid, False otherwise
-        """
         # Check 1: Island degrees
         for r, c, degree in self.grid.islands:
             total = 0
@@ -618,11 +477,6 @@ class CNFGenerator:
         return True
     
     def _check_connectivity(self, solution: Dict[Tuple[int,int,int,int], int]) -> bool:
-        """
-        Check if all islands are connected via bridges
-        
-        Uses BFS to verify connectivity
-        """
         if not self.grid.islands:
             return True
         
@@ -655,15 +509,12 @@ class CNFGenerator:
     # ==================== UTILITY FUNCTIONS ====================
     
     def get_num_variables(self) -> int:
-        """Get total number of variables"""
         return self.var_counter - 1
     
     def get_num_clauses(self) -> int:
-        """Get total number of clauses"""
         return len(self.clauses)
     
     def print_stats(self):
-        """Print encoding statistics"""
         print(f"\nEncoding Statistics:")
         print(f"  Grid size: {self.grid.rows} x {self.grid.cols}")
         print(f"  Islands: {len(self.grid.islands)}")

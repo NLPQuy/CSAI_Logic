@@ -1,8 +1,3 @@
-"""
-Web interface for Hashiwokakero Solver
-Flask-based web application
-"""
-
 from flask import Flask, render_template, request, jsonify, send_file
 import os
 import json
@@ -33,13 +28,11 @@ sessions_lock = threading.Lock()
 
 @app.route('/')
 def index():
-    """Main page"""
     return render_template('index.html')
 
 
 @app.route('/api/cancel', methods=['POST'])
 def cancel_solve():
-    """Cancel active solving session"""
     try:
         data = request.json
         session_id = data.get('session_id')
@@ -56,7 +49,6 @@ def cancel_solve():
 
 @app.route('/api/get_encoding_steps/<algorithm>')
 def get_encoding_steps(algorithm):
-    """Get encoding steps for visualization"""
     steps = {
         'pysat_cnf': [
             {'step': 1, 'name': 'Bridge Validity', 'desc': 'var_2 → var_1 (if 2 bridges, must have ≥1)'},
@@ -86,7 +78,6 @@ def get_encoding_steps(algorithm):
 
 @app.route('/api/solve', methods=['POST'])
 def solve():
-    """Solve puzzle endpoint with cancellation support"""
     session_id = None
     try:
         data = request.json
@@ -186,7 +177,6 @@ def solve():
 
 @app.route('/api/list_examples')
 def list_examples():
-    """List all available example puzzles organized by size"""
     try:
         examples = {}
         input_dir = 'input'
@@ -243,7 +233,6 @@ def list_examples():
 
 @app.route('/api/load_file', methods=['POST'])
 def load_file():
-    """Load puzzle from specific file path"""
     try:
         data = request.json
         file_path = data.get('path', '')
@@ -272,7 +261,6 @@ def load_file():
 
 @app.route('/api/load_example/<int:example_id>')
 def load_example(example_id):
-    """Load example puzzle"""
     try:
         input_file = os.path.join('input', f'input-{example_id:02d}.txt')
         
@@ -298,7 +286,6 @@ def load_example(example_id):
 
 @app.route('/api/compare_all', methods=['POST'])
 def compare_all():
-    """Compare all algorithms on the same puzzle"""
     try:
         data = request.json
         grid_input = data.get('grid', '')
@@ -388,7 +375,6 @@ def compare_all():
 
 @app.route('/api/profile_solve', methods=['POST'])
 def profile_solve():
-    """Detailed profiling with memory tracking"""
     try:
         data = request.json
         grid_input = data.get('grid', '')
@@ -452,7 +438,6 @@ def profile_solve():
 
 @app.route('/api/batch_test', methods=['POST'])
 def batch_test():
-    """Run batch tests on multiple input files"""
     try:
         data = request.json
         input_ids = data.get('input_ids', [])
@@ -506,7 +491,6 @@ def batch_test():
 
 @app.route('/api/get_cnf_details', methods=['POST'])
 def get_cnf_details():
-    """Get CNF clauses details for visualization"""
     try:
         data = request.json
         grid_input = data.get('grid', '')

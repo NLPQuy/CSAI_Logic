@@ -78,11 +78,7 @@ def test_cnf_encoding(input_file, grid_size):
 
 
 def test_all_encodings():
-    
-    print("="*80)
-    print("CNF ENCODING COMPARISON TEST")
-    print("="*80)
-    print()
+    print("\nCNF Encoding Comparison Test\n")
     
     # Find all grid sizes
     input_base_dir = os.path.join(os.path.dirname(__file__), 'input')
@@ -102,9 +98,7 @@ def test_all_encodings():
     
     # Test each grid size
     for grid_size in grid_sizes:
-        print("="*80)
-        print(f"Testing Grid Size: {grid_size}")
-        print("="*80)
+        print(f"\nTesting Grid Size: {grid_size}")
         
         grid_dir = os.path.join(input_base_dir, grid_size)
         input_files = sorted([f for f in os.listdir(grid_dir) if f.endswith('.txt')])
@@ -116,7 +110,7 @@ def test_all_encodings():
         
         for i, input_file in enumerate(input_files, 1):
             input_path = os.path.join(grid_dir, input_file)
-            print(f"  [{i}/{len(input_files)}] {input_file}... ", end='', flush=True)
+            print(f"[{i}/{len(input_files)}] {input_file}... ", end='', flush=True)
             
             result = test_cnf_encoding(input_path, grid_size)
             grid_results.append(result)
@@ -145,10 +139,10 @@ def test_all_encodings():
             avg_var_reduction = sum(r['var_reduction_pct'] for r in valid_results) / len(valid_results)
             avg_clause_reduction = sum(r['clause_reduction_pct'] for r in valid_results) / len(valid_results)
             
-            print(f"  {grid_size} Average Statistics:")
-            print(f"    Full CNF      : {avg_full_vars:.1f} vars, {avg_full_clauses:.1f} clauses, {avg_full_clause_len:.2f} avg length")
-            print(f"    Simple CNF    : {avg_simple_vars:.1f} vars, {avg_simple_clauses:.1f} clauses, {avg_simple_clause_len:.2f} avg length")
-            print(f"    Reduction     : {avg_var_reduction:.1f}% vars, {avg_clause_reduction:.1f}% clauses")
+            print(f"{grid_size} Average Statistics:")
+            print(f"Full CNF      : {avg_full_vars:.1f} vars, {avg_full_clauses:.1f} clauses, {avg_full_clause_len:.2f} avg length")
+            print(f"Simple CNF    : {avg_simple_vars:.1f} vars, {avg_simple_clauses:.1f} clauses, {avg_simple_clause_len:.2f} avg length")
+            print(f"Reduction     : {avg_var_reduction:.1f}% vars, {avg_clause_reduction:.1f}% clauses")
             print()
     
     # Export to CSV
@@ -170,10 +164,7 @@ def test_all_encodings():
             row = {k: v for k, v in result.items() if k in fieldnames}
             writer.writerow(row)
     
-    print("="*80)
-    print("OVERALL SUMMARY")
-    print("="*80)
-    print()
+    print("\nOverall Summary:\n")
     
     # Calculate overall statistics
     valid_all = [r for r in all_results if r.get('full_vars') != 'ERROR' and r.get('simple_vars') != 'ERROR']
@@ -192,9 +183,9 @@ def test_all_encodings():
         overall_avg_clause_reduction = sum(r['clause_reduction_pct'] for r in valid_all) / len(valid_all)
         
         print("Overall Average Statistics:")
-        print(f"  Full CNF      : {overall_avg_full_vars:.1f} vars, {overall_avg_full_clauses:.1f} clauses")
-        print(f"  Simple CNF    : {overall_avg_simple_vars:.1f} vars, {overall_avg_simple_clauses:.1f} clauses")
-        print(f"  Reduction     : {overall_avg_var_reduction:.1f}% vars, {overall_avg_clause_reduction:.1f}% clauses")
+        print(f"Full CNF      : {overall_avg_full_vars:.1f} vars, {overall_avg_full_clauses:.1f} clauses")
+        print(f"Simple CNF    : {overall_avg_simple_vars:.1f} vars, {overall_avg_simple_clauses:.1f} clauses")
+        print(f"Reduction     : {overall_avg_var_reduction:.1f}% vars, {overall_avg_clause_reduction:.1f}% clauses")
         print()
     
     print(f"Results exported to: {csv_file}")

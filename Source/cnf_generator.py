@@ -101,7 +101,7 @@ class CNFGenerator:
             count += 1
         
         if self.verbose:
-            print(f"  Bridge validity: {count} clauses")
+            print(f"Bridge validity: {count} clauses")
     
     
     def encode_island_degrees(self):
@@ -120,8 +120,6 @@ class CNFGenerator:
                 if degree > 0:
                     # Add empty clause to make CNF unsatisfiable
                     self.clauses.append([])
-                    if self.verbose:
-                        print(f"    ERROR: Island ({r},{c}) needs {degree} bridges but has no connections!")
                 continue
             
             # Encode exactly-k constraint
@@ -130,7 +128,7 @@ class CNFGenerator:
         total_clauses_added = len(self.clauses) - total_clauses_before
         
         if self.verbose:
-            print(f"  Island degrees: {total_clauses_added} clauses")
+            print(f"Island degrees: {total_clauses_added} clauses")
     
     def _encode_exactly_k(self, bridge_vars: List[Tuple[int,int]], k: int):
         n = len(bridge_vars)
@@ -280,7 +278,7 @@ class CNFGenerator:
             self.clauses.append([-rank_vars[(0, bit)]])
         
         if self.verbose:
-            print(f"  Parent vars: {len(parent_vars)}, Rank vars: {len(rank_vars)} ({rank_bits} bits/island)")
+            print(f"Parent vars: {len(parent_vars)}, Rank vars: {len(rank_vars)} ({rank_bits} bits/island)")
         
         # CONSTRAINT 1: Each non-root has exactly one parent
         for child_id in range(1, n_islands):
@@ -357,7 +355,7 @@ class CNFGenerator:
             self.clauses.append(less_than_clause)
         
         if self.verbose:
-            print(f"  Rank ordering prevents all cycles and ensures root connectivity")
+            print(f"Rank ordering prevents all cycles and ensures root connectivity")
     
     
     def encode_no_crossing(self):
@@ -385,7 +383,7 @@ class CNFGenerator:
                     crossing_count += 1
         
         if self.verbose:
-            print(f"  No crossing: {crossing_count} clauses")
+            print(f"No crossing: {crossing_count} clauses")
     
     
     def generate_cnf(self, verbose: bool = None):
@@ -395,9 +393,7 @@ class CNFGenerator:
         self.clauses = []
         
         if self.verbose:
-            print("\n" + "="*60)
-            print("Encoding Hashiwokakero to CNF")
-            print("="*60)
+            print("\nEncoding Hashiwokakero to CNF")
         
         # Constraint 1: Bridge validity
         if self.verbose:
@@ -419,11 +415,9 @@ class CNFGenerator:
         self.encode_no_crossing()
         
         if self.verbose:
-            print("\n" + "="*60)
-            print(f"Encoding complete!")
+            print(f"\nEncoding complete!")
             print(f"Total variables: {self.var_counter - 1}")
-            print(f"Total clauses: {len(self.clauses)}")
-            print("="*60 + "\n")
+            print(f"Total clauses: {len(self.clauses)}\n")
         
         return self.clauses
     
@@ -516,8 +510,8 @@ class CNFGenerator:
     
     def print_stats(self):
         print(f"\nEncoding Statistics:")
-        print(f"  Grid size: {self.grid.rows} x {self.grid.cols}")
-        print(f"  Islands: {len(self.grid.islands)}")
-        print(f"  Potential bridges: {len(self.bridge_vars)}")
-        print(f"  Variables: {self.get_num_variables()}")
-        print(f"  Clauses: {self.get_num_clauses()}")
+        print(f"Grid size: {self.grid.rows} x {self.grid.cols}")
+        print(f"Islands: {len(self.grid.islands)}")
+        print(f"Potential bridges: {len(self.bridge_vars)}")
+        print(f"Variables: {self.get_num_variables()}")
+        print(f"Clauses: {self.get_num_clauses()}")

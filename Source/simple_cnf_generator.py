@@ -161,10 +161,7 @@ class SimpleCNFGenerator:
                     self.clauses.append([-var_a0, -var_b0])
     
     def generate_cnf(self):
-        print("\n" + "="*60)
-        print("Generating OPTIMIZED Simplified CNF for A* SAT Solver")
-        print("="*60)
-        
+        print("\nGenerating Simplified CNF for A* SAT Solver")
         
         # Constraint 2: Island degrees
         print("[1/2] Encoding island degrees...")
@@ -173,19 +170,6 @@ class SimpleCNFGenerator:
         # Constraint 3: No crossing
         print("[2/2] Encoding no-crossing...")
         self._encode_no_crossing()
-        
-        bridge_vars_count = len(self.bridge_vars) * 2
-        aux_vars_count = (self.var_counter - 1) - bridge_vars_count
-        
-        print("\n" + "="*60)
-        print(f"Optimized Simplified CNF Statistics:")
-        print(f"  Bridges: {len(self.bridge_vars)}")
-        print(f"  Bridge variables: {bridge_vars_count} (2 per bridge)")
-        print(f"  Auxiliary variables: {aux_vars_count}")
-        print(f"  Total variables: {self.var_counter - 1}")
-        print(f"  Total clauses: {len(self.clauses)}")
-        print(f"  Avg clause length: {sum(len(c) for c in self.clauses) / max(len(self.clauses), 1):.1f}")
-        print("="*60 + "\n")
         
         return self.clauses
     

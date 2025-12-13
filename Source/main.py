@@ -13,9 +13,7 @@ def print_grid(grid_data):
 
 
 def solve_puzzle(input_file, algorithm='all'):
-    print(f"\n{'='*60}")
-    print(f"Solving: {os.path.basename(input_file)}")
-    print(f"{'='*60}")
+    print(f"\nSolving: {os.path.basename(input_file)}")
     
     # Read and display input
     matrix = read_input(input_file)
@@ -47,9 +45,7 @@ def solve_puzzle(input_file, algorithm='all'):
     base_filename = os.path.basename(input_file).replace('.txt', '')
     
     if algorithm in ['pysat', 'all']:
-        print(f"\n{'-'*60}")
-        print("Algorithm: PySAT CNF Solver")
-        print(f"{'-'*60}")
+        print(f"\nAlgorithm: PySAT CNF Solver")
         try:
             output_file = os.path.join(output_dir, f'{base_filename}_pysat.txt')
             success, output_grid, time_taken, stats = solve_with_pysat_cnf(input_file, output_file)
@@ -70,9 +66,7 @@ def solve_puzzle(input_file, algorithm='all'):
             results['pysat'] = {'success': False, 'error': str(e)}
     
     if algorithm in ['astar', 'all']:
-        print(f"\n{'-'*60}")
-        print("Algorithm: A* SAT Solver")
-        print(f"{'-'*60}")
+        print(f"\nAlgorithm: A* SAT Solver")
         try:
             output_file = os.path.join(output_dir, f'{base_filename}_astar.txt')
             success, output_grid, time_taken, stats = solve_with_astar(input_file)
@@ -97,8 +91,7 @@ def solve_puzzle(input_file, algorithm='all'):
             results['astar'] = {'success': False, 'error': str(e)}
     
     if algorithm in ['backtracking', 'all']:
-        print(f"\n{'-'*60}")
-        print("Algorithm: Backtracking")
+        print(f"\nAlgorithm: Backtracking Solver")
         print(f"{'-'*60}")
         try:
             output_file = os.path.join(output_dir, f'{base_filename}_backtracking.txt')
@@ -146,13 +139,9 @@ def solve_puzzle(input_file, algorithm='all'):
                 print(f"Error: {str(e)}")
                 results['bruteforce'] = {'success': False, 'error': str(e)}
         else:
-            print(f"\n{'-'*60}")
-            print("Algorithm: Brute Force - SKIPPED (grid too large, use PySAT or Backtracking)")
-            print(f"{'-'*60}")
+            print(f"\nAlgorithm: Brute Force - SKIPPED (grid too large)")
     
-    print(f"\n{'='*60}")
-    print("SUMMARY")
-    print(f"{'='*60}")
+    print(f"\nSummary:")
     for alg, result in results.items():
         if result['success']:
             print(f"{alg.upper():15} - Time: {result['time']:.4f}s - SUCCESS")
@@ -205,9 +194,7 @@ def main():
             if not input_files:
                 continue
             
-            print(f"\n{'='*60}")
-            print(f"Testing {grid_size} - {len(input_files)} files")
-            print(f"{'='*60}")
+            print(f"\nTesting {grid_size} - {len(input_files)} files")
             
             for input_file in input_files:
                 file_path = os.path.join(grid_dir, input_file)
@@ -215,9 +202,7 @@ def main():
                 all_results[f"{grid_size}/{input_file}"] = results
                 total_files += 1
         
-        print(f"\n\n{'='*60}")
-        print("OVERALL SUMMARY")
-        print(f"{'='*60}")
+        print(f"\n\nOverall Summary:")
         print(f"\nTotal files tested: {total_files}")
         
         alg_stats = {}
@@ -234,7 +219,7 @@ def main():
         for alg, stats in alg_stats.items():
             success_rate = (stats['success'] / stats['total']) * 100 if stats['total'] > 0 else 0
             avg_time = sum(stats['time']) / len(stats['time']) if stats['time'] else 0
-            print(f"  {alg.upper():15} - Success: {stats['success']}/{stats['total']} ({success_rate:.1f}%) - Avg time: {avg_time:.4f}s")
+            print(f"{alg.upper():15} - Success: {stats['success']}/{stats['total']} ({success_rate:.1f}%) - Avg time: {avg_time:.4f}s")
 
 
 if __name__ == '__main__':

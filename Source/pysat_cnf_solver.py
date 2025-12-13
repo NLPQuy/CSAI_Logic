@@ -69,9 +69,7 @@ class PySATCNFSolver:
                 solver.add_clause(blocking_clause)
             else:
                 break
-            
-            if verbose and attempt % 10 == 0:
-                print(f"  Attempt {attempt}: Found solution but not connected, trying again...")
+
         
         solver.delete()
         time_taken = time.time() - start_time

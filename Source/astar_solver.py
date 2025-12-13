@@ -184,11 +184,9 @@ class AStarSATSolver:
             
             if self._is_satisfied(assignment):
                 if not self._verify_solution(assignment):
-                    print("Solution verification FAILED! Continuing search...")
                     continue
                 
                 if self.cnf_gen and not self._verify_complete_solution(assignment, self.cnf_gen):
-                    print("Complete verification FAILED (connectivity/constraints)! Continuing search...")
                     continue
                 
                 time_taken = time.time() - start_time
@@ -295,7 +293,6 @@ def solve_with_astar(input_file):
                     'connected': True
                 }
             else:
-                print(f"  Attempt {attempt + 1}: Found SAT solution but not connected, retrying...")
                 blocking_clause = []
                 for bridge_key, (var_b0, var_b1) in cnf_gen.bridge_vars.items():
                     if bridge_key in bridges:

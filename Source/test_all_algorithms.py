@@ -86,7 +86,6 @@ class AlgorithmTester:
         input_dir = f'input/{grid_size}'
         
         if not os.path.exists(input_dir):
-            print(f"  Skipping {grid_size} - directory not found")
             return
         
         # Get all input files
@@ -97,17 +96,14 @@ class AlgorithmTester:
         ])
         
         if not input_files:
-            print(f"  No input files in {grid_size}")
             return
         
-        print(f"\n{'='*70}")
-        print(f"Testing Grid Size: {grid_size}")
-        print(f"{'='*70}")
+        print(f"\nTesting Grid Size: {grid_size}")
         print(f"Found {len(input_files)} test cases")
         
         # Test each algorithm
         for algo_name in self.algorithms.keys():
-            print(f"\n  Testing {algo_name}...")
+            print(f"\nTesting {algo_name}...")
             
             times = []
             memories = []
@@ -116,7 +112,7 @@ class AlgorithmTester:
             
             for i, input_file in enumerate(input_files, 1):
                 filename = os.path.basename(input_file)
-                print(f"    [{i}/{len(input_files)}] {filename}...", end=' ', flush=True)
+                print(f"[{i}/{len(input_files)}] {filename}...", end=' ', flush=True)
                 
                 result = self.test_single_file(input_file, algo_name)
                 
@@ -153,16 +149,12 @@ class AlgorithmTester:
             })
             
             # Print summary
-            print(f"    Summary: {len(times)}/{len(input_files)} solved ({success_rate:.1f}%)")
+            print(f"Summary: {len(times)}/{len(input_files)} solved ({success_rate:.1f}%)")
             if times:
-                print(f"    Average time: {avg_time:.4f}s (min: {min(times):.4f}s, max: {max(times):.4f}s)")
-                print(f"    Average memory: {avg_memory:.2f} MB")
+                print(f"Average time: {avg_time:.4f}s (min: {min(times):.4f}s, max: {max(times):.4f}s)")
+                print(f"Average memory: {avg_memory:.2f} MB")
     
     def run_all_tests(self):
-        print("="*70)
-        print("COMPREHENSIVE HASHIWOKAKERO SOLVER COMPARISON")
-        print("="*70)
-        
         # Find all grid sizes
         input_base = 'input'
         grid_sizes = []
@@ -183,16 +175,13 @@ class AlgorithmTester:
         self.export_to_csv()
     
     def print_summary_table(self):
-        print(f"\n\n{'='*70}")
-        print("SUMMARY TABLE")
-        print(f"{'='*70}\n")
+        print(f"\n\nSummary Table:\n")
         
         # Group by grid size
         grid_sizes = sorted(set(r['grid_size'] for r in self.results))
         
         for grid_size in grid_sizes:
             print(f"\n{grid_size}:")
-            print(f"{'-'*70}")
             
             size_results = [r for r in self.results if r['grid_size'] == grid_size]
             
@@ -214,9 +203,7 @@ class AlgorithmTester:
                 print(f"{r['algorithm']:<20} {success_str:<12} {time_str:<12} {mem_str:<12} {notes_str}")
         
         # Overall comparison
-        print(f"\n\n{'='*70}")
-        print("OVERALL PERFORMANCE RANKING")
-        print(f"{'='*70}\n")
+        print(f"\n\nOverall Performance Ranking:\n")
         
         # Calculate overall metrics
         algo_stats = {}
@@ -243,7 +230,6 @@ class AlgorithmTester:
                        key=lambda x: (-x[1]['success_rate'], x[1]['avg_time']))
         
         print(f"{'Rank':<6} {'Algorithm':<20} {'Success Rate':<15} {'Avg Time':<12} {'Complexity'}")
-        print(f"{'-'*70}")
         
         for rank, (algo_name, stats) in enumerate(ranked, 1):
             success_str = f"{stats['success_rate']:.1f}%"

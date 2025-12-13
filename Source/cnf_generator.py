@@ -8,16 +8,8 @@ class CNFGenerator:
         self.clauses = []
         self.var_counter = 1
         
-        # Map bridge position to variable IDs
-        # Key: ((r1,c1), (r2,c2)) normalized (smaller position first)
-        # Value: (var_at_least_1, var_exactly_2)
         self.bridge_vars: Dict[Tuple[Tuple[int,int], Tuple[int,int]], Tuple[int,int]] = {}
-        
-        # Reverse mapping: variable -> bridge
         self.var_to_bridge: Dict[int, Tuple[Tuple[int,int], Tuple[int,int]]] = {}
-        
-        # Island ID mapping for connectivity constraints
-        # Map (r, c) -> island_id (0, 1, 2, ...)
         self.island_to_id: Dict[Tuple[int,int], int] = {}
         for idx, (r, c, _) in enumerate(self.grid.islands):
             self.island_to_id[(r, c)] = idx
@@ -54,7 +46,7 @@ class CNFGenerator:
             max_possible = 0
             for r2, c2, _ in self.grid.islands:
                 if (r, c) != (r2, c2) and self.grid.can_connect(r, c, r2, c2):
-                    max_possible += 2  # Each connection can have up to 2 bridges
+                    max_possible += 2  
             
             if degree > max_possible:
                 raise ValueError(
@@ -118,10 +110,9 @@ class CNFGenerator:
             
             if not connected_bridges:
                 if degree > 0:
-                    # Add empty clause to make CNF unsatisfiable
                     self.clauses.append([])
                     if self.verbose:
-                        print(f"    ERROR: Island ({r},{c}) needs {degree} bridges but has no connections!")
+                        print(f"    Error: Island ({r},{c}) needs {degree} bridges but has no connections!")
                 continue
             
             # Encode exactly-k constraint
@@ -184,7 +175,7 @@ class CNFGenerator:
             return
         
         # Special case: exactly one valid assignment
-        # No need for auxiliary variables, just force this assignment
+        # Just force this assignment
         if len(valid_assignments) == 1:
             assignment = valid_assignments[0]
             for bridge_idx, num_bridges in enumerate(assignment):
@@ -201,19 +192,13 @@ class CNFGenerator:
                     self.clauses.append([var_2])
             return
         
-        # Method 1: Use auxiliary variable for each valid assignment
-        # aux_i = TRUE iff assignment i is active
-        # Exactly one aux must be TRUE
-        # If aux_i is TRUE, force the corresponding bridge values
+        # Method: Use auxiliary variable for each valid assignment
         
         aux_vars = []
         for i in range(len(valid_assignments)):
             aux_var = self.var_counter
             self.var_counter += 1
             aux_vars.append(aux_var)
-        
-        # Exactly one aux must be TRUE (at least one + at most one)
-        # At least one: OR of all aux vars
         self.clauses.append(aux_vars)
         
         for i in range(len(aux_vars)):
@@ -227,15 +212,12 @@ class CNFGenerator:
                 # If aux_var is TRUE, force correct bridge count
                 if num_bridges == 0:
                     # Require NOT var_1 and NOT var_2
-                    # aux_var -> NOT var_1: NOT aux_var OR NOT var_1
                     self.clauses.append([-aux_var, -var_1])
                     self.clauses.append([-aux_var, -var_2])
                 
                 elif num_bridges == 1:
                     # Require var_1 and NOT var_2
-                    # aux_var -> var_1: NOT aux_var OR var_1
                     self.clauses.append([-aux_var, var_1])
-                    # aux_var -> NOT var_2: NOT aux_var OR NOT var_2
                     self.clauses.append([-aux_var, -var_2])
                 
                 elif num_bridges == 2:
@@ -301,15 +283,6 @@ class CNFGenerator:
             if bridge_vars:
                 self.clauses.append([-parent_var, bridge_vars[0]])
         
-        # 
-        # 
-        # Lexicographic encoding for binary numbers:
-        # rank[parent] < rank[child] iff:
-        #   ∃ bit i (from MSB to LSB): 
-        #     parent[i]=0 AND child[i]=1 AND (all higher bits are equal)
-        # 
-        # Encoding strategy:
-        # For each bit position i (MSB to LSB):
         
         for (child_id, neighbor_id), parent_var in parent_vars.items():
             # parent_var -> rank[neighbor] < rank[child]
@@ -317,9 +290,6 @@ class CNFGenerator:
             less_than_clause = [-parent_var]  # Will OR all less_at[i] variables
             
             for bit_i in range(rank_bits - 1, -1, -1):  # MSB to LSB
-                # less_at[bit_i] = TRUE iff:
-                #   1. neighbor[bit_i] = 0 AND child[bit_i] = 1
-                #   2. All higher bits (bit_j > bit_i) are equal
                 
                 neighbor_bit_i = rank_vars[(neighbor_id, bit_i)]
                 child_bit_i = rank_vars[(child_id, bit_i)]
@@ -329,7 +299,6 @@ class CNFGenerator:
                 self.var_counter += 1
                 
                 # Condition 1: neighbor[bit_i]=0 AND child[bit_i]=1
-                # less_at_i -> NOT neighbor[bit_i]
                 self.clauses.append([-less_at_i, -neighbor_bit_i])
                 # less_at_i -> child[bit_i]
                 self.clauses.append([-less_at_i, child_bit_i])
@@ -339,18 +308,8 @@ class CNFGenerator:
                     neighbor_bit_j = rank_vars[(neighbor_id, bit_j)]
                     child_bit_j = rank_vars[(child_id, bit_j)]
                     
-                    # less_at_i -> (neighbor[j] = child[j])
-                    #           NOT less_at_i OR NOT neighbor[j] OR child[j] (if both false)
-                    # Combined: equality means NOT XOR
-                    # NOT less_at_i OR NOT (neighbor[j] XOR child[j])
-                    
-                    # Simpler: less_at_i -> (neighbor[j] <-> child[j])
                     self.clauses.append([-less_at_i, -neighbor_bit_j, child_bit_j])
                     self.clauses.append([-less_at_i, neighbor_bit_j, -child_bit_j])
-                
-                # For completeness, add:
-                # But this is optional for correctness
-                
                 less_than_clause.append(less_at_i)
             
             # parent_var -> (at least one less_at[i] is TRUE)
@@ -465,13 +424,13 @@ class CNFGenerator:
             
             if total != degree:
                 if self.verbose:
-                    print(f"ERROR: Island at ({r},{c}) has {total} bridges, needs {degree}")
+                    print(f"Error: Island at ({r},{c}) has {total} bridges, needs {degree}")
                 return False
         
         # Check 2: Connectivity
         if not self._check_connectivity(solution):
             if self.verbose:
-                print("ERROR: Islands are not all connected")
+                print("Error: Islands are not all connected")
             return False
         
         return True

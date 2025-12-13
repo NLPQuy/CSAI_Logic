@@ -184,11 +184,11 @@ class AStarSATSolver:
             
             if self._is_satisfied(assignment):
                 if not self._verify_solution(assignment):
-                    print("Solution verification FAILED! Continuing search...")
+                    print("Solution verification Failed! Continuing search...")
                     continue
                 
                 if self.cnf_gen and not self._verify_complete_solution(assignment, self.cnf_gen):
-                    print("Complete verification FAILED (connectivity/constraints)! Continuing search...")
+                    print("Complete verification Failed (connectivity/constraints)! Continuing search...")
                     continue
                 
                 time_taken = time.time() - start_time

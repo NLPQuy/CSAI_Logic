@@ -13,8 +13,8 @@ class BruteForceSolver:
         
         # Warn about search space size
         if self.num_vars > 25:
-            print(f"  WARNING: [Brute Force] {self.num_vars} variables -> 2^{self.num_vars} = {2**self.num_vars:,} possible assignments!")
-            print(f"  WARNING: This will likely TIMEOUT. Consider using Backtracking or PySAT instead.")
+            print(f"  Warning: [Brute Force] {self.num_vars} variables -> 2^{self.num_vars} = {2**self.num_vars:,} possible assignments!")
+            print(f"  Warning: This will likely timeout. Consider using Backtracking or PySAT instead.")
     
     def _satisfies_clause(self, clause, assignment):
         for literal in clause:
@@ -63,7 +63,7 @@ class BruteForceSolver:
                 
                 # VERIFICATION: Check if solution is valid
                 if not self._verify_solution(bridges):
-                    print("WARNING: Brute force found SAT model but solution verification FAILED!")
+                    print("Warning: Brute force found SAT model but solution verification Failed!")
                     continue
                 
                 time_taken = time.time() - start_time
@@ -182,7 +182,7 @@ class BacktrackingSolver:
             
             # VERIFICATION: Check if solution is valid
             if not self._verify_solution(bridges):
-                print("WARNING: Backtracking found SAT model but solution verification FAILED!")
+                print("Warning: Backtracking found SAT model but solution verification Failed!")
                 return False, {}, time_taken, self.iterations
             
             return True, bridges, time_taken, self.iterations

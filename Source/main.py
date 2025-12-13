@@ -62,7 +62,7 @@ def solve_puzzle(input_file, algorithm='all'):
                 print_grid(output_grid)
                 results['pysat'] = {'success': True, 'time': time_taken, 'stats': stats}
             else:
-                print(f"Status: FAILED")
+                print(f"Status: Failed")
                 print(f"Time: {time_taken:.4f} seconds")
                 results['pysat'] = {'success': False, 'time': time_taken}
         except Exception as e:
@@ -89,7 +89,7 @@ def solve_puzzle(input_file, algorithm='all'):
                 print_grid(output_grid)
                 results['astar'] = {'success': True, 'time': time_taken, 'stats': stats}
             else:
-                print(f"Status: FAILED")
+                print(f"Status: Failed")
                 print(f"Time: {time_taken:.4f} seconds")
                 results['astar'] = {'success': False, 'time': time_taken}
         except Exception as e:
@@ -113,7 +113,7 @@ def solve_puzzle(input_file, algorithm='all'):
                 print_grid(output_grid)
                 results['backtracking'] = {'success': True, 'time': time_taken, 'stats': stats}
             else:
-                print(f"Status: FAILED")
+                print(f"Status: Failed")
                 print(f"Time: {time_taken:.4f} seconds")
                 results['backtracking'] = {'success': False, 'time': time_taken}
         except Exception as e:

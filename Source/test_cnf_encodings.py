@@ -34,10 +34,10 @@ def test_cnf_encoding(input_file, grid_size):
         result['full_avg_clause_len'] = round(full_avg_clause_len, 2)
         result['full_encode_time'] = round(full_time, 4)
     except Exception as e:
-        result['full_vars'] = 'ERROR'
-        result['full_clauses'] = 'ERROR'
-        result['full_avg_clause_len'] = 'ERROR'
-        result['full_encode_time'] = 'ERROR'
+        result['full_vars'] = 'Error'
+        result['full_clauses'] = 'Error'
+        result['full_avg_clause_len'] = 'Error'
+        result['full_encode_time'] = 'Error'
         result['full_error'] = str(e)
     
     # Test Simple CNF Generator
@@ -56,14 +56,14 @@ def test_cnf_encoding(input_file, grid_size):
         result['simple_avg_clause_len'] = round(simple_avg_clause_len, 2)
         result['simple_encode_time'] = round(simple_time, 4)
     except Exception as e:
-        result['simple_vars'] = 'ERROR'
-        result['simple_clauses'] = 'ERROR'
-        result['simple_avg_clause_len'] = 'ERROR'
-        result['simple_encode_time'] = 'ERROR'
+        result['simple_vars'] = 'Error'
+        result['simple_clauses'] = 'Error'
+        result['simple_avg_clause_len'] = 'Error'
+        result['simple_encode_time'] = 'Error'
         result['simple_error'] = str(e)
     
     # Calculate differences
-    if result.get('full_vars') != 'ERROR' and result.get('simple_vars') != 'ERROR':
+    if result.get('full_vars') != 'Error' and result.get('simple_vars') != 'Error':
         result['var_reduction'] = result['full_vars'] - result['simple_vars']
         result['var_reduction_pct'] = round((result['var_reduction'] / result['full_vars']) * 100, 1) if result['full_vars'] > 0 else 0
         result['clause_reduction'] = result['full_clauses'] - result['simple_clauses']

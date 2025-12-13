@@ -63,14 +63,16 @@ def get_encoding_steps(algorithm):
             {'step': 4, 'name': 'A* Search', 'desc': 'Find SAT model + verify connectivity'}
         ],
         'backtracking': [
-            {'step': 1, 'name': 'Simplified CNF', 'desc': 'Bridge validity encoding'},
-            {'step': 2, 'name': 'Island Degrees', 'desc': 'Exact-sum constraints'},
-            {'step': 3, 'name': 'Backtracking', 'desc': 'DFS with early pruning on CNF clauses'}
+            {'step': 1, 'name': 'Bridge Validity', 'desc': 'var_2 → var_1 (if 2 bridges, must have ≥1)'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Sum of bridges = island degree (with auxiliary vars)'},
+            {'step': 3, 'name': 'No Crossing', 'desc': 'Horizontal and vertical bridges cannot cross'},
+            {'step': 4, 'name': 'Backtracking', 'desc': 'DFS with early pruning on CNF clauses'}
         ],
         'bruteforce': [
-            {'step': 1, 'name': 'Simplified CNF', 'desc': 'Bridge validity encoding'},
-            {'step': 2, 'name': 'Island Degrees', 'desc': 'Exact-sum constraints'},
-            {'step': 3, 'name': 'Brute Force', 'desc': 'Try all 2^n boolean assignments'}
+            {'step': 1, 'name': 'Bridge Validity', 'desc': 'var_2 → var_1 (if 2 bridges, must have ≥1)'},
+            {'step': 2, 'name': 'Island Degrees', 'desc': 'Sum of bridges = island degree (with auxiliary vars)'},
+            {'step': 3, 'name': 'No Crossing', 'desc': 'Horizontal and vertical bridges cannot cross'},
+            {'step': 4, 'name': 'Brute Force', 'desc': 'Try all 2^n boolean assignments'}
         ]
     }
     return jsonify(steps.get(algorithm, []))

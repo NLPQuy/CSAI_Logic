@@ -237,7 +237,7 @@ class AlgorithmTester:
             
             print(f"{rank:<6} {algo_name:<20} {success_str:<15} {time_str:<12} {self.complexity[algo_name]}")
     
-    def export_to_csv(self, filename='test_results_2.csv'):
+    def export_to_csv(self, filename='test_results.csv'):
         if not self.results:
             print("\n  No results to export")
             return
